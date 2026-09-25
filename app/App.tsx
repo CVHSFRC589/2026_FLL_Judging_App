@@ -1,20 +1,234 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { TextInput, Pressable, Image, Text, View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard } from 'react-native';
+import React, { useState } from 'react';
+import { useFonts } from 'expo-font';
+import Signup from './Signup';
 
-export default function App() {
-  return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
-  );
-}
+const Login: React.FC<{ onCreateAccount: () => void }> = ({ onCreateAccount }) => {
+    const [username, setUsername] = useState<string>('');
+    const [password, setPassword] = useState<string>('');
+    const [authError, setAuthError] = useState<string | null>(null);
+
+    const [fontLoaded] = useFonts({
+        Koulen: require('../assets/Koulen-Regular.ttf'),
+        InterBold: require('../assets/Inter_18pt-Bold.ttf'),
+        InterExtraBold: require('../assets/Inter_18pt-ExtraBold.ttf'),
+    });
+
+    if (!fontLoaded) {
+        return (
+            <View style={styles.container}>
+                <Text>Loading...</Text>
+            </View>
+        );
+    }
+
+    const handleOutsidePress = () => {
+        Keyboard.dismiss();
+    };
+
+    return (
+        <TouchableWithoutFeedback onPress={handleOutsidePress}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={{ flex: 1, backgroundColor: 'transparent' }}
+            >
+                <ScrollView contentContainerStyle={styles.container3}>
+                    <View style={styles.container}>
+                        <Image source={require('../assets/logo.png')} style={styles.logo} />
+                        <Text style={styles.title}>Login</Text>
+                        <Text style={styles.subtitle}>Welcome to the 589 Scouting App!</Text>
+
+                        <Text style={styles.Smallsubtitle}>Username</Text>
+                        <TextInput
+                            style={styles.dropdownButton}
+                            placeholder="Enter Username"
+                            placeholderTextColor="#BDBDBD"
+                            value={username}
+                            onChangeText={setUsername}
+                            autoCapitalize="none"
+                        />
+
+                        <Text style={styles.Smallsubtitle}>Password</Text>
+                        <TextInput
+                            style={styles.dropdownButton}
+                            placeholder="Enter Password"
+                            placeholderTextColor="#BDBDBD"
+                            value={password}
+                            onChangeText={setPassword}
+                            secureTextEntry
+                        />
+
+                        {authError && <Text style={styles.errorText}>{authError}</Text>}
+                        <View style={styles.container2} />
+
+                        <Pressable
+                            style={[
+                                styles.buttonLogin,
+                                (!username || !password) && styles.buttonLoginDisabled,
+                            ]}
+                            onPress={() => {
+                                setAuthError(null);
+                                if (!username || !password) {
+                                    setAuthError('Enter your username and password.');
+                                }
+                            }}
+                            disabled={!username || !password}
+                        >
+                            <Text style={styles.buttonText}>Log In</Text>
+                        </Pressable>
+
+                        <Pressable style={styles.buttonLogin} onPress={onCreateAccount}>
+                            <Text style={styles.buttonText}>Create an Account</Text>
+                        </Pressable>
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </TouchableWithoutFeedback>
+    );
+};
+
+const App: React.FC = () => {
+    const [screen, setScreen] = useState<'login' | 'signup'>('login');
+
+    if (screen === 'signup') {
+        return <Signup onBackToLogin={() => setScreen('login')} />;
+    }
+
+    return <Login onCreateAccount={() => setScreen('signup')} />;
+};
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+    container: {
+        flex: 1,
+        justifyContent: 'center',
+        padding: 25,
+    },
+    container2: {
+        justifyContent: 'center',
+        padding: 5,
+    },
+    container3: {
+        flexGrow: 1,
+        justifyContent: 'center',
+    },
+    title: {
+        fontFamily: 'Koulen',
+        fontSize: 45,
+        alignSelf: 'flex-start',
+        marginBottom: -10,
+    },
+    subtitle: {
+        fontFamily: 'BPoppins',
+        fontSize: 15,
+        color: 'rgba(127, 127, 127, 255)',
+        marginBottom: 10,
+    },
+    logo: {
+        width: 100,
+        height: 100,
+        marginBottom: -15,
+    },
+    buttonLogin: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: '10%',
+        borderRadius: 10,
+        backgroundColor: '#0071BC',
+        borderWidth: 10,
+        borderColor: '#0071BC',
+        marginTop: 10,
+    },
+    buttonText: {
+        fontSize: 16,
+        color: 'white',
+        fontFamily: 'BPoppins',
+        fontWeight: 'bold',
+        marginRight: 5,
+    },
+    dropdownButton: {
+        height: 45,
+        width: '100%',
+        justifyContent: 'center',
+        borderWidth: 2,
+        borderColor: '#BDBDBD',
+        borderRadius: 10,
+        paddingHorizontal: 10,
+        backgroundColor: '#fff',
+    },
+    dropdownContent: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    dropdownArrow: {
+        fontSize: 18,
+        color: '#BDBDBD',
+    },
+    dropdownButtonText: {
+        fontSize: 14,
+        color: '#000',
+    },
+    dropdownContainer: {
+        position: 'absolute',
+        top: '100%',
+        left: 0,
+        right: 0,
+        zIndex: 100,
+        borderWidth: 1,
+        borderColor: '#ccc',
+        borderRadius: 8,
+        backgroundColor: '#fff',
+        maxHeight: 200,
+    },
+    Smallsubtitle: {
+        fontFamily: 'InterBold',
+        fontSize: 16,
+        textAlign: 'left',
+        color: '#0071BC',
+        marginTop: 10,
+    },
+    option: {
+        padding: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: '#eee',
+    },
+    optionText: {
+        fontSize: 14,
+        color: '#000',
+    },
+    noResultsText: {
+        textAlign: 'center',
+        padding: 15,
+        fontSize: 16,
+        color: '#000',
+    },
+    dropdownButtonDisabled: {
+        backgroundColor: '#f0f0f0',
+        borderColor: '#ccc',
+    },
+    buttonLoginDisabled: {
+        backgroundColor: '#00BCF0',
+        borderWidth: 10,
+        borderColor: '#00BCF0',
+    },
+    loadingText: {
+        textAlign: 'center',
+        padding: 15,
+        fontSize: 16,
+        color: '#BDBDBD',
+    },
+    errorText: {
+        textAlign: 'center',
+        padding: 15,
+        fontSize: 16,
+        color: '#ff0000',
+    },
+    mismatchText: {
+        color: '#ff0000',
+        fontSize: 12,
+        marginVertical: '2%',
+        fontFamily: 'InterBold',
+    },
 });
+
+export default App;
