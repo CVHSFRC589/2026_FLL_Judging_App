@@ -3,17 +3,19 @@ import React, { useState } from 'react';
 import { useFonts } from 'expo-font';
 import Signup from './Signup';
 import Leaderboard from './Home/Leaderboard';
+import TestSubmission from './Home/TestSubmission';
 import { useAuth } from '../lib/useAuth';
-import { getSupabaseClient } from '../lib/supabase';
+import { signInWithUsername } from '../lib/usernameAuth';
 
 interface LoginProps {
     onCreateAccount: () => void;
     onViewLeaderboards: () => void;
+    onTestSubmission: () => void;
     sessionError: string | null;
 }
 
-const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, sessionError }) => {
-    const [email, setEmail] = useState<string>('');
+const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onTestSubmission, sessionError }) => {
+    const [username, setUsername] = useState<string>('');
     const [password, setPassword] = useState<string>('');
     const [authError, setAuthError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
@@ -21,17 +23,13 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, sess
     const handleLogin = async () => {
         if (submitting) return;
         setAuthError(null);
-        if (!email.trim() || !password) {
-            setAuthError('Enter your email and password.');
+        if (!username.trim() || !password) {
+            setAuthError('Enter your username and password.');
             return;
         }
         setSubmitting(true);
         try {
-            const { error } = await getSupabaseClient().auth.signInWithPassword({
-                email: email.trim(),
-                password,
-            });
-            if (error) throw error;
+            await signInWithUsername(username, password);
         } catch (error) {
             setAuthError(error instanceof Error ? error.message : 'Unable to log in. Please try again.');
         } finally {
@@ -69,17 +67,17 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, sess
                         <Text style={styles.title}>Login</Text>
                         <Text style={styles.subtitle}>Welcome to the 589 Scouting App!</Text>
 
-                        <Text style={styles.Smallsubtitle}>Email</Text>
+                        <Text style={styles.Smallsubtitle}>Username</Text>
                         <TextInput
                             style={styles.dropdownButton}
-                            placeholder="Enter Email"
+                            placeholder="Enter Username"
                             placeholderTextColor="#BDBDBD"
-                            value={email}
-                            onChangeText={setEmail}
+                            value={username}
+                            onChangeText={setUsername}
                             autoCapitalize="none"
                             autoCorrect={false}
-                            keyboardType="email-address"
-                            autoComplete="email"
+                            autoComplete="username"
+                            maxLength={32}
                             editable={!submitting}
                         />
 
@@ -104,17 +102,20 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, sess
                         <Pressable
                             style={[
                                 styles.buttonLogin,
-                                (!email.trim() || !password || submitting) && styles.buttonLoginDisabled,
+                                (!username.trim() || !password || submitting) && styles.buttonLoginDisabled,
                             ]}
                             accessibilityRole="button"
                             onPress={handleLogin}
-                            disabled={!email.trim() || !password || submitting}
+                            disabled={!username.trim() || !password || submitting}
                         >
                             <Text style={styles.buttonText}>{submitting ? 'Logging In...' : 'Log In'}</Text>
                         </Pressable>
 
                         <Pressable accessibilityRole="button" style={styles.buttonLogin} onPress={onCreateAccount} disabled={submitting}>
                             <Text style={styles.buttonText}>Create an Account</Text>
+                        </Pressable>
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onTestSubmission} disabled={submitting}>
+                            <Text style={styles.buttonText}>Test Supabase Submission</Text>
                         </Pressable>
 
                         {/* TEMPORARY: remove this button and the guestLeaderboard state after testing. */}
@@ -129,14 +130,24 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, sess
 };
 
 const App: React.FC = () => {
-    const [screen, setScreen] = useState<'login' | 'signup'>('login');
+    const [screen, setScreen] = useState<'login' | 'signup' | 'submission'>('login');
     const [guestLeaderboard, setGuestLeaderboard] = useState(false);
     const { session, loading, error } = useAuth();
+
+    if (screen === 'submission') {
+        return <TestSubmission
+            key={session?.user.id ?? 'guest'}
+            userId={session?.user.id ?? null}
+            onBack={() => setScreen('login')}
+            onLogin={() => { setGuestLeaderboard(false); setScreen('login'); }}
+        />;
+    }
 
     if (guestLeaderboard || session) {
         return <Leaderboard
             key={session?.user.id ?? 'guest'}
             isGuest={!session}
+            onTestSubmission={() => setScreen('submission')}
             onBackToLogin={() => { setGuestLeaderboard(false); setScreen('login'); }}
         />;
     }
@@ -157,6 +168,7 @@ const App: React.FC = () => {
     return <Login
         onCreateAccount={() => setScreen('signup')}
         onViewLeaderboards={() => setGuestLeaderboard(true)}
+        onTestSubmission={() => setScreen('submission')}
         sessionError={error}
     />;
 };

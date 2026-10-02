@@ -1,7 +1,7 @@
 import { TextInput, Pressable, Image, Text, View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard } from 'react-native';
 import React, { useState } from 'react';
 import { useFonts } from 'expo-font';
-import { getSupabaseClient } from '../lib/supabase';
+import { signUpWithUsername } from '../lib/usernameAuth';
 
 interface SignupProps {
     onBackToLogin?: () => void;
@@ -9,23 +9,17 @@ interface SignupProps {
 
 const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
     const [name, setName] = useState<string>('');
-    const [email, setEmail] = useState<string>('');
     const [username, setUsername] = useState<string>('');
     const [password, setPassword] = useState<string>('');
     const [confirmPassword, setConfirmPassword] = useState<string>('');
     const [submitting, setSubmitting] = useState(false);
     const [authError, setAuthError] = useState<string | null>(null);
-    const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
     const handleSignup = async () => {
-        if (submitting || successMessage) return;
+        if (submitting) return;
         setAuthError(null);
-        if (!name.trim() || !username.trim() || !email.trim() || !password || !confirmPassword) {
+        if (!name.trim() || !username.trim() || !password || !confirmPassword) {
             setAuthError('Fill in all fields to create an account.');
-            return;
-        }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-            setAuthError('Enter a valid email address.');
             return;
         }
         if (password.length < 6) {
@@ -38,17 +32,7 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
         }
         setSubmitting(true);
         try {
-            const { data, error } = await getSupabaseClient().auth.signUp({
-                email: email.trim(),
-                password,
-                options: { data: { name: name.trim(), username: username.trim() } },
-            });
-            if (error) throw error;
-            if (!data.session) {
-                setSuccessMessage('Check your email to confirm your account, then return to Login and sign in with your email and password.');
-                setPassword('');
-                setConfirmPassword('');
-            }
+            await signUpWithUsername(name, username, password);
         } catch (error) {
             setAuthError(error instanceof Error ? error.message : 'Unable to create an account. Please try again.');
         } finally {
@@ -93,21 +77,7 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
                             placeholderTextColor="#BDBDBD"
                             value={name}
                             onChangeText={setName}
-                            editable={!submitting && !successMessage}
-                        />
-
-                        <Text style={styles.Smallsubtitle}>Email</Text>
-                        <TextInput
-                            style={styles.dropdownButton}
-                            placeholder="Enter Email"
-                            placeholderTextColor="#BDBDBD"
-                            value={email}
-                            onChangeText={setEmail}
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            keyboardType="email-address"
-                            autoComplete="email"
-                            editable={!submitting && !successMessage}
+                            editable={!submitting}
                         />
 
                         <Text style={styles.Smallsubtitle}>Username</Text>
@@ -119,8 +89,11 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
                             onChangeText={setUsername}
                             autoCapitalize="none"
                             autoCorrect={false}
-                            editable={!submitting && !successMessage}
+                            autoComplete="username-new"
+                            maxLength={32}
+                            editable={!submitting}
                         />
+                        <Text style={styles.usernameHint}>3–32 letters, numbers, underscores, or hyphens. Usernames are not case-sensitive.</Text>
 
                         <Text style={styles.Smallsubtitle}>Password</Text>
                         <TextInput
@@ -132,7 +105,7 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
                             secureTextEntry
                             autoCapitalize="none"
                             autoComplete="new-password"
-                            editable={!submitting && !successMessage}
+                            editable={!submitting}
                         />
 
                         <Text style={styles.Smallsubtitle}>Confirm Password</Text>
@@ -145,15 +118,14 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
                             secureTextEntry
                             autoCapitalize="none"
                             autoComplete="new-password"
-                            editable={!submitting && !successMessage}
+                            editable={!submitting}
                             returnKeyType="go"
                             onSubmitEditing={handleSignup}
                         />
 
                         {authError && <Text accessibilityRole="alert" style={styles.errorText}>{authError}</Text>}
-                        {successMessage && <Text accessibilityRole="alert" style={styles.successText}>{successMessage}</Text>}
 
-                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, (submitting || !!successMessage) && styles.buttonDisabled]} onPress={handleSignup} disabled={submitting || !!successMessage}>
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, submitting && styles.buttonDisabled]} onPress={handleSignup} disabled={submitting}>
                             <Text style={styles.buttonText}>{submitting ? 'Creating Account...' : 'Sign Up'}</Text>
                         </Pressable>
 
@@ -217,9 +189,10 @@ const styles = StyleSheet.create({
         color: '#C62828',
         marginTop: 12,
     },
-    successText: {
-        color: '#207A39',
-        marginTop: 12,
+    usernameHint: {
+        color: '#606770',
+        fontSize: 12,
+        marginTop: 6,
     },
     buttonText: {
         fontSize: 16,
