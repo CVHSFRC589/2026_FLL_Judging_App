@@ -65,7 +65,7 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onTe
                     <View style={styles.container}>
                         <Image source={require('../assets/logo.png')} style={styles.logo} />
                         <Text style={styles.title}>Login</Text>
-                        <Text style={styles.subtitle}>Welcome to the 589 Scouting App!</Text>
+                        <Text style={styles.subtitle}>Welcome to the FLL Scouting App!</Text>
 
                         <Text style={styles.Smallsubtitle}>Username</Text>
                         <TextInput

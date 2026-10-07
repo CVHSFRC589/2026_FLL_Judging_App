@@ -68,12 +68,12 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
                     <View style={styles.container}>
                         <Image source={require('../assets/logo.png')} style={styles.logo} />
                         <Text style={styles.title}>Sign Up</Text>
-                        <Text style={styles.subtitle}>Welcome to the 589 Scouting App</Text>
+                        <Text style={styles.subtitle}>Welcome to the FLL Scouting App!</Text>
 
-                        <Text style={styles.Smallsubtitle}>Name</Text>
+                        <Text style={styles.Smallsubtitle}>Full Name</Text>
                         <TextInput
                             style={styles.dropdownButton}
-                            placeholder="Enter Name"
+                            placeholder="Enter first and last name"
                             placeholderTextColor="#BDBDBD"
                             value={name}
                             onChangeText={setName}
@@ -93,7 +93,6 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
                             maxLength={32}
                             editable={!submitting}
                         />
-                        <Text style={styles.usernameHint}>3–32 letters, numbers, underscores, or hyphens. Usernames are not case-sensitive.</Text>
 
                         <Text style={styles.Smallsubtitle}>Password</Text>
                         <TextInput
@@ -124,7 +123,7 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
                         />
 
                         {authError && <Text accessibilityRole="alert" style={styles.errorText}>{authError}</Text>}
-
+                        <View style={styles.space} />
                         <Pressable accessibilityRole="button" style={[styles.buttonLogin, submitting && styles.buttonDisabled]} onPress={handleSignup} disabled={submitting}>
                             <Text style={styles.buttonText}>{submitting ? 'Creating Account...' : 'Sign Up'}</Text>
                         </Pressable>
@@ -146,6 +145,9 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         padding: 25,
+    },
+    space: {
+        height: 15,
     },
     container3: {
         flexGrow: 1,
