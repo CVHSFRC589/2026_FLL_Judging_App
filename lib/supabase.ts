@@ -41,3 +41,18 @@ export function getSupabaseClient() {
   if (!supabase) throw new Error(supabaseConfigurationError!)
   return supabase
 }
+
+interface AuthSettings {
+  mailer_autoconfirm?: boolean
+  disable_signup?: boolean
+  external?: { email?: boolean }
+}
+
+export async function getSupabaseAuthSettings(): Promise<AuthSettings> {
+  getSupabaseClient()
+  const response = await fetch(new URL('/auth/v1/settings', supabaseUrl!).toString(), {
+    headers: { apikey: supabaseKey! },
+  })
+  if (!response.ok) throw new Error('Unable to check account setup. Please try again.')
+  return response.json()
+}

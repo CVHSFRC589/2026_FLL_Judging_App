@@ -6,9 +6,10 @@ import { getSupabaseClient } from '../../lib/supabase';
 interface LeaderboardProps {
     isGuest: boolean;
     onBackToLogin: () => void;
+    onTestSubmission: () => void;
 }
 
-export default function Leaderboard({ isGuest, onBackToLogin }: LeaderboardProps) {
+export default function Leaderboard({ isGuest, onBackToLogin, onTestSubmission }: LeaderboardProps) {
     const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -58,6 +59,9 @@ export default function Leaderboard({ isGuest, onBackToLogin }: LeaderboardProps
             </View>
             {isGuest && <Text style={styles.notice}>Temporary access without login</Text>}
             <Text style={styles.subtitle}>Teams ranked by their highest recorded robot game score.</Text>
+            <Pressable accessibilityRole="button" style={[styles.button, { marginBottom: 12 }]} onPress={onTestSubmission} disabled={signingOut}>
+                <Text style={styles.buttonText}>Test Supabase Submission</Text>
+            </Pressable>
             {signOutError && <Text accessibilityRole="alert" style={styles.error}>{signOutError}</Text>}
             <View style={styles.row}>
                 <Text style={styles.rank}>Rank</Text>
