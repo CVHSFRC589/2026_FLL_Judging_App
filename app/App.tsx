@@ -4,17 +4,21 @@ import { useFonts } from 'expo-font';
 import Signup from './Signup';
 import Leaderboard from './Home/Leaderboard';
 import TestSubmission from './Home/TestSubmission';
+import MapScreen from './Home/Match/Map';
+import Mission from './Home/Match/Mission';
 import { useAuth } from '../lib/useAuth';
 import { signInWithUsername } from '../lib/usernameAuth';
+
 
 interface LoginProps {
     onCreateAccount: () => void;
     onViewLeaderboards: () => void;
+    onViewMap: () => void;
     onTestSubmission: () => void;
     sessionError: string | null;
 }
 
-const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onTestSubmission, sessionError }) => {
+const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onViewMap, onTestSubmission, sessionError }) => {
     const [username, setUsername] = useState<string>('');
     const [password, setPassword] = useState<string>('');
     const [authError, setAuthError] = useState<string | null>(null);
@@ -122,6 +126,9 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onTe
                         <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onViewLeaderboards} disabled={submitting}>
                             <Text style={styles.buttonText}>Leaderboards (Temporary — No Login)</Text>
                         </Pressable>
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onViewMap} disabled={submitting}>
+                            <Text style={styles.buttonText}>Map (Temporary — No Login)</Text>
+                        </Pressable>
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
@@ -132,7 +139,9 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onTe
 const App: React.FC = () => {
     const [screen, setScreen] = useState<'login' | 'signup' | 'submission'>('login');
     const [guestLeaderboard, setGuestLeaderboard] = useState(false);
+    const [guestMap, setGuestMap] = useState(false);
     const { session, loading, error } = useAuth();
+    const [mission, setMission] = useState<string | null>(null);
 
     if (screen === 'submission') {
         return <TestSubmission
@@ -141,6 +150,15 @@ const App: React.FC = () => {
             onBack={() => setScreen('login')}
             onLogin={() => { setGuestLeaderboard(false); setScreen('login'); }}
         />;
+    }
+
+
+    if (mission) {
+        return <Mission missionId={mission} onBack={() => setMission(null)} />;
+    }
+
+    if (guestMap) {
+        return <MapScreen onBack={() => setGuestMap(false)} onSelectMission={setMission} />;
     }
 
     if (guestLeaderboard || session) {
@@ -168,6 +186,7 @@ const App: React.FC = () => {
     return <Login
         onCreateAccount={() => setScreen('signup')}
         onViewLeaderboards={() => setGuestLeaderboard(true)}
+        onViewMap={() => setGuestMap(true)}
         onTestSubmission={() => setScreen('submission')}
         sessionError={error}
     />;
