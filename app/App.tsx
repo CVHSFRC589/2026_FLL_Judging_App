@@ -5,7 +5,8 @@ import Signup from './Signup';
 import Leaderboard from './Home/Leaderboard';
 import TestSubmission from './Home/TestSubmission';
 import MapScreen from './Home/Match/Map';
-import Mission from './Home/Match/Mission';
+// import Mission from './Home/Match/Mission';
+import Pregame from './Home/Match/Pregame';
 import { useAuth } from '../lib/useAuth';
 import { signInWithUsername } from '../lib/usernameAuth';
 
@@ -15,10 +16,11 @@ interface LoginProps {
     onViewLeaderboards: () => void;
     onViewMap: () => void;
     onTestSubmission: () => void;
+    onViewPregame: () => void;
     sessionError: string | null;
 }
 
-const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onViewMap, onTestSubmission, sessionError }) => {
+const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onViewMap, onTestSubmission, onViewPregame, sessionError }) => {
     const [username, setUsername] = useState<string>('');
     const [password, setPassword] = useState<string>('');
     const [authError, setAuthError] = useState<string | null>(null);
@@ -129,6 +131,9 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onVi
                         <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onViewMap} disabled={submitting}>
                             <Text style={styles.buttonText}>Map (Temporary — No Login)</Text>
                         </Pressable>
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onViewPregame} disabled={submitting}>
+                            <Text style={styles.buttonText}>Pregame (Temporary — No Login)</Text>
+                        </Pressable>
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
@@ -140,6 +145,7 @@ const App: React.FC = () => {
     const [screen, setScreen] = useState<'login' | 'signup' | 'submission'>('login');
     const [guestLeaderboard, setGuestLeaderboard] = useState(false);
     const [guestMap, setGuestMap] = useState(false);
+    const [guestPregame, setGuestPregame] = useState(false);
     const { session, loading, error } = useAuth();
     const [mission, setMission] = useState<string | null>(null);
 
@@ -154,11 +160,15 @@ const App: React.FC = () => {
 
 
     if (mission) {
-        return <Mission missionId={mission} onBack={() => setMission(null)} />;
+        // return <Mission missionId={mission} onBack={() => setMission(null)} />;
     }
 
     if (guestMap) {
         return <MapScreen onBack={() => setGuestMap(false)} onSelectMission={setMission} />;
+    }
+
+    if (guestPregame) {
+        return <Pregame onBack={() => setGuestPregame(false)} />;
     }
 
     if (guestLeaderboard || session) {
@@ -176,6 +186,12 @@ const App: React.FC = () => {
             <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={() => setGuestLeaderboard(true)}>
                 <Text style={styles.buttonText}>Leaderboards (Temporary — No Login)</Text>
             </Pressable>
+            <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={() => setGuestMap(true)}>
+                <Text style={styles.buttonText}>Map (Temporary — No Login)</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={() => setGuestPregame(true)}>
+                <Text style={styles.buttonText}>Pregame (Temporary — No Login)</Text>
+            </Pressable>
         </View>;
     }
 
@@ -188,6 +204,7 @@ const App: React.FC = () => {
         onViewLeaderboards={() => setGuestLeaderboard(true)}
         onViewMap={() => setGuestMap(true)}
         onTestSubmission={() => setScreen('submission')}
+        onViewPregame={() => setGuestPregame(true)}
         sessionError={error}
     />;
 };
