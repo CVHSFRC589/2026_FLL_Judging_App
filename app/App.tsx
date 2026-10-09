@@ -1,6 +1,7 @@
+import { TextInput, Pressable, Image, Text, View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard } from 'react-native';
 import React, { useState } from 'react';
-import { Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 import { useFonts } from 'expo-font';
+import Signup from './Signup';
 import Leaderboard from './Home/Leaderboard';
 import TestSubmission from './Home/TestSubmission';
 import MapScreen from './Home/Match/Map';
@@ -40,66 +41,90 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onVi
         }
     };
 
-export default function App() {
-    const [home, setHome] = useState(false);
-    const [showLeaderboard, setShowLeaderboard] = useState(false);
-    const [placeholderScreen, setPlaceholderScreen] = useState<'innovation' | 'match' | null>(null);
     const [fontLoaded] = useFonts({
         Koulen: require('../assets/Koulen-Regular.ttf'),
         InterBold: require('../assets/Inter_18pt-Bold.ttf'),
         InterExtraBold: require('../assets/Inter_18pt-ExtraBold.ttf'),
     });
 
-    if (showLeaderboard) {
-        return <Leaderboard onBack={() => setShowLeaderboard(false)} />;
-    }
-
-    if (placeholderScreen) {
-        const title = placeholderScreen === 'innovation' ? 'Innovation Judging' : 'Match Scoring';
-
+    if (!fontLoaded) {
         return (
-            <View style={styles.placeholderContainer}>
-                <Pressable accessibilityRole="button" onPress={() => setPlaceholderScreen(null)}>
-                    <Text style={styles.placeholderBack}>{"< Back"}</Text>
-                </Pressable>
-                <Text style={styles.placeholderTitle}>{title}</Text>
-                <Text>This screen is not available yet.</Text>
+            <View style={styles.container}>
+                <Text>Loading...</Text>
             </View>
         );
     }
 
-    if (home) {
-        return (
-            <Home
-                onBack={() => setHome(false)}
-                onOpenLeaderboard={() => setShowLeaderboard(true)}
-                onOpenInnovation={() => setPlaceholderScreen('innovation')}
-                onOpenMatch={() => setPlaceholderScreen('match')}
-            />
-        );
-    }
-
-    if (!fontLoaded) {
-        return <View style={styles.container}><Text>Loading...</Text></View>;
-    }
+    const handleOutsidePress = () => {
+        Keyboard.dismiss();
+    };
 
     return (
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboard}>
-                <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <TouchableWithoutFeedback onPress={handleOutsidePress}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={{ flex: 1, backgroundColor: 'transparent' }}
+            >
+                <ScrollView contentContainerStyle={styles.container3} keyboardShouldPersistTaps="handled">
                     <View style={styles.container}>
                         <Image source={require('../assets/logo.png')} style={styles.logo} />
                         <Text style={styles.title}>Login</Text>
                         <Text style={styles.subtitle}>Welcome to the FLL Scouting App!</Text>
-                        <Text style={styles.label}>Username</Text>
-                        <TextInput style={styles.input} placeholder="Enter Username" placeholderTextColor="#BDBDBD" autoCapitalize="none" autoCorrect={false} />
-                        <Text style={styles.label}>Password</Text>
-                        <TextInput style={styles.input} placeholder="Enter Password" placeholderTextColor="#BDBDBD" secureTextEntry autoCapitalize="none" />
-                        <Pressable accessibilityRole="button" style={[styles.button, styles.temporaryButton]} onPress={() => setHome(true)}>
-                            <Text style={styles.buttonText}>Login</Text>
+
+                        <Text style={styles.Smallsubtitle}>Username</Text>
+                        <TextInput
+                            style={styles.dropdownButton}
+                            placeholder="Enter Username"
+                            placeholderTextColor="#BDBDBD"
+                            value={username}
+                            onChangeText={setUsername}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            autoComplete="username"
+                            maxLength={32}
+                            editable={!submitting}
+                        />
+
+                        <Text style={styles.Smallsubtitle}>Password</Text>
+                        <TextInput
+                            style={styles.dropdownButton}
+                            placeholder="Enter Password"
+                            placeholderTextColor="#BDBDBD"
+                            value={password}
+                            onChangeText={setPassword}
+                            secureTextEntry
+                            autoCapitalize="none"
+                            autoComplete="current-password"
+                            editable={!submitting}
+                            returnKeyType="go"
+                            onSubmitEditing={handleLogin}
+                        />
+
+                        {(authError || sessionError) && <Text accessibilityRole="alert" style={styles.errorText}>{authError || sessionError}</Text>}
+                        <View style={styles.container2} />
+
+                        <Pressable
+                            style={[
+                                styles.buttonLogin,
+                                (!username.trim() || !password || submitting) && styles.buttonLoginDisabled,
+                            ]}
+                            accessibilityRole="button"
+                            onPress={handleLogin}
+                            disabled={!username.trim() || !password || submitting}
+                        >
+                            <Text style={styles.buttonText}>{submitting ? 'Logging In...' : 'Log In'}</Text>
                         </Pressable>
-                        <Pressable accessibilityRole="button" style={[styles.button, styles.temporaryButton]} onPress={() => setShowLeaderboard(true)}>
-                            <Text style={styles.buttonText}>Leaderboard</Text>
+
+                        <Pressable accessibilityRole="button" style={styles.buttonLogin} onPress={onCreateAccount} disabled={submitting}>
+                            <Text style={styles.buttonText}>Create an Account</Text>
+                        </Pressable>
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onTestSubmission} disabled={submitting}>
+                            <Text style={styles.buttonText}>Test Supabase Submission</Text>
+                        </Pressable>
+
+                        {/* TEMPORARY: remove this button and the guestLeaderboard state after testing. */}
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onViewLeaderboards} disabled={submitting}>
+                            <Text style={styles.buttonText}>Leaderboards (Temporary — No Login)</Text>
                         </Pressable>
                         <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onViewMap} disabled={submitting}>
                             <Text style={styles.buttonText}>Map (Temporary — No Login)</Text>
@@ -109,6 +134,7 @@ export default function App() {
             </KeyboardAvoidingView>
         </TouchableWithoutFeedback>
     );
+};
 
 const App: React.FC = () => {
     const [screen, setScreen] = useState<'login' | 'signup' | 'submission'>('login');
@@ -167,18 +193,141 @@ const App: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-    keyboard: { flex: 1, backgroundColor: 'transparent' },
-    container: { flex: 1, justifyContent: 'center', padding: 25 },
-    content: { flexGrow: 1, justifyContent: 'center' },
-    placeholderContainer: { flex: 1, justifyContent: 'center', padding: 25, backgroundColor: '#F5F9FA' },
-    placeholderBack: { color: '#0071BC', fontSize: 18, fontWeight: 'bold', marginBottom: 20 },
-    placeholderTitle: { fontSize: 28, fontWeight: 'bold', marginBottom: 8 },
-    logo: { width: 100, height: 100, marginBottom: -15 },
-    title: { fontFamily: 'Koulen', fontSize: 45, alignSelf: 'flex-start', marginBottom: -10 },
-    subtitle: { fontFamily: 'BPoppins', fontSize: 15, color: 'rgba(127, 127, 127, 255)', marginBottom: 10 },
-    label: { fontFamily: 'InterBold', fontSize: 16, textAlign: 'left', color: '#0071BC', marginTop: 10 },
-    input: { height: 45, width: '100%', borderWidth: 2, borderColor: '#BDBDBD', borderRadius: 10, paddingHorizontal: 10, backgroundColor: '#fff' },
-    button: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: '10%', borderRadius: 10, borderWidth: 10, marginTop: 10 },
-    temporaryButton: { backgroundColor: '#0075bc', borderColor: '#0075bc' },
-    buttonText: { fontSize: 16, color: 'white', fontFamily: 'BPoppins', fontWeight: 'bold', marginRight: 5 },
+    container: {
+        flex: 1,
+        justifyContent: 'center',
+        padding: 25,
+    },
+    container2: {
+        justifyContent: 'center',
+        padding: 5,
+    },
+    container3: {
+        flexGrow: 1,
+        justifyContent: 'center',
+    },
+    title: {
+        fontFamily: 'Koulen',
+        fontSize: 45,
+        alignSelf: 'flex-start',
+        marginBottom: -10,
+    },
+    subtitle: {
+        fontFamily: 'BPoppins',
+        fontSize: 15,
+        color: 'rgba(127, 127, 127, 255)',
+        marginBottom: 10,
+    },
+    logo: {
+        width: 100,
+        height: 100,
+        marginBottom: -15,
+    },
+    buttonLogin: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: '10%',
+        borderRadius: 10,
+        backgroundColor: '#0071BC',
+        borderWidth: 10,
+        borderColor: '#0071BC',
+        marginTop: 10,
+    },
+    buttonText: {
+        fontSize: 16,
+        color: 'white',
+        fontFamily: 'BPoppins',
+        fontWeight: 'bold',
+        marginRight: 5,
+    },
+    dropdownButton: {
+        height: 45,
+        width: '100%',
+        justifyContent: 'center',
+        borderWidth: 2,
+        borderColor: '#BDBDBD',
+        borderRadius: 10,
+        paddingHorizontal: 10,
+        backgroundColor: '#fff',
+    },
+    dropdownContent: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    dropdownArrow: {
+        fontSize: 18,
+        color: '#BDBDBD',
+    },
+    dropdownButtonText: {
+        fontSize: 14,
+        color: '#000',
+    },
+    dropdownContainer: {
+        position: 'absolute',
+        top: '100%',
+        left: 0,
+        right: 0,
+        zIndex: 100,
+        borderWidth: 1,
+        borderColor: '#ccc',
+        borderRadius: 8,
+        backgroundColor: '#fff',
+        maxHeight: 200,
+    },
+    Smallsubtitle: {
+        fontFamily: 'InterBold',
+        fontSize: 16,
+        textAlign: 'left',
+        color: '#0071BC',
+        marginTop: 10,
+    },
+    option: {
+        padding: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: '#eee',
+    },
+    optionText: {
+        fontSize: 14,
+        color: '#000',
+    },
+    noResultsText: {
+        textAlign: 'center',
+        padding: 15,
+        fontSize: 16,
+        color: '#000',
+    },
+    dropdownButtonDisabled: {
+        backgroundColor: '#f0f0f0',
+        borderColor: '#ccc',
+    },
+    buttonLoginDisabled: {
+        backgroundColor: '#00BCF0',
+        borderWidth: 10,
+        borderColor: '#00BCF0',
+    },
+    temporaryButton: {
+        backgroundColor: '#606770',
+        borderColor: '#606770',
+    },
+    loadingText: {
+        textAlign: 'center',
+        padding: 15,
+        fontSize: 16,
+        color: '#BDBDBD',
+    },
+    errorText: {
+        textAlign: 'center',
+        padding: 15,
+        fontSize: 16,
+        color: '#ff0000',
+    },
+    mismatchText: {
+        color: '#ff0000',
+        fontSize: 12,
+        marginVertical: '2%',
+        fontFamily: 'InterBold',
+    },
 });
+
+export default App;

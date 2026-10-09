@@ -1,257 +1,114 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, Image, ActivityIndicator } from "react-native";
-import { inputStyles } from "@/styles/comm
-import LeaderboardView from '../../../../components/RobotLeaderboard'; 
-import AppCache from "@/data/cache";
-import BackButton from '../../../backButton';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { getLeaderboard, type LeaderboardEntry } from '../../lib/leaderboard';
+import { getSupabaseClient } from '../../lib/supabase';
 
-interface Team {
-  team_number: number;
-  nickname: string;
-  city: string | null;
-  state_prov: string | null;
-  country: string | null;
-  regional_code: string;
-  has_pit_data: boolean;
-  vision_system: string | null;
-  drivetrain_type: string | null;
-  fuel_capacity: string | null;
-  ground_intake: boolean | null;
-  outpost_intake: boolean | null;
-  can_climb_l1: boolean | null;
-  can_climb_l2: boolean | null;
-  can_climb_l3: boolean | null;
-  pit_no_climb: boolean | null;
-  can_bump: boolean | null;
-  can_trench: boolean | null;
-  robot_photo_url: string | null;
-  pit_comments: string | null;
-  matches_scouted: number;
-  avg_total_fuel_scored: number;
-  avg_total_fuel_passed: number;
-  avg_auto_fuel: number;
-  avg_tele_fuel: number;
-  climb_success_rate: number;
-  auto_l1_accuracy: number | null;
-  tele_l1_accuracy: number | null;
-  tele_l2_accuracy: number | null;
-  tele_l3_accuracy: number | null;
-  avg_driver_rating: number;
-  last_updated: string;
+interface LeaderboardProps {
+    isGuest: boolean;
+    onBackToLogin: () => void;
+    onTestSubmission: () => void;
 }
 
-const Leaderboard = () => { 
-  const [showLeaderboard] = useState<boolean>(true);
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [teams, setTeams] = useState<Team[]>([]);
-  const [filtered, setFiltered] = useState<Team[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [errorMessage, setErrorMessage] = useState<string>("");
-  
-  const [modalVisible, setModalVisible] = useState(false);
-  const [selectedValue, setSelectedValue] = useState<string>("R
+export default function Leaderboard({ isGuest, onBackToLogin, onTestSubmission }: LeaderboardProps) {
+    const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [signOutError, setSignOutError] = useState<string | null>(null);
+    const [signingOut, setSigningOut] = useState(false);
+    const [reload, setReload] = useState(0);
 
-  const [items] = useState<{ label: string; value: keyof Team | 'opr' | 'dpr' | 'rank' }[]>([
-    { label: "Ranking", value: "rank" },
-    { label: "Numerical Order", value: "team_number" },
-    { label: "Average Tele Fuel", value: "avg_tele_fuel" },
-    { label: "Average Auto Fuel", value: "avg_auto_fuel" },
-    { label: "Average Fuel Scored", value: "avg_total_fuel_scored" },
-    { label: "Average Fuel Passed", value: "avg_total_fuel_passed" },
-    { label: "Climb Accuracy", value: "climb_success_rate" },
-    { label: "Offensive Power Rating", value: "opr" },
-    { label: "Defensive Power Rating", value: "dpr" },
-  ]);
+    useEffect(() => {
+        const controller = new AbortController();
+        setLoading(true);
+        setError(null);
+        getLeaderboard(controller.signal).then((entries) => {
+            if (!controller.signal.aborted) setEntries(entries);
+        }).catch((error: unknown) => {
+            if (controller.signal.aborted) return;
+            setEntries([]);
+            setError(error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+                ? error.message : 'Unable to load scores. Please try again.');
+        }).finally(() => {
+            if (!controller.signal.aborted) setLoading(false);
+        });
+        return () => controller.abort();
+    }, [reload]);
 
-  return (
-    <View style={styles.container}>
-      <BackButton buttonName="Home Page" />
-      <Text style={styles.title}>Leaderboard</Text>
-      
-      <View style={styles.navigationBar}>
-        <View style={[inputStyles.inputContainer, { width: '48%', height: 35 }]}>
-          <TextInput
-            style={[inputStyles.inputInContainer, {fontSize: 11.5} , {marginTop: 5}]}
-            placeholder="Search Team"
-            onChangeText={handleSearch}
-            maxLength={5}
-            value={searchQuery}
-          />
-          <Image
-            source={require('../../../../assets/images/search.png')}
-            style={styles.icon}
-          />
-        </View>
-        <TouchableOpacity
-          style={styles.dropdownButton}
-          onPress={() => setModalVisible(true)}
-        >
-          <Text style={styles.selectedText}>{selectedValue} {''}</Text>
-        </TouchableOpacity>
-      </View>
+    const handleSignOut = async () => {
+        if (signingOut) return;
+        setSigningOut(true);
+        setSignOutError(null);
+        try {
+            const { error } = await getSupabaseClient().auth.signOut({ scope: 'local' });
+            if (error) throw error;
+            onBackToLogin();
+        } catch (error) {
+            setSignOutError(error instanceof Error ? error.message : 'Unable to log out. Please try again.');
+        } finally {
+            setSigningOut(false);
+        }
+    };
 
-      <Modal
-        visible={modalVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            {items.map(({ label, value }) => (
-              <TouchableOpacity
-                style={styles.modalItem}
-                key={value}
-                onPress={() => updateSorting(label, value)}
-              >
-                <Text style={[
-                  styles.modalItemText,
-                  selectedValue === label && styles.modalItemTextActive
-                ]}>
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-            <TouchableOpacity
-              onPress={() => setModalVisible(false)}
-              style={styles.modalCloseButton}
-            >
-              <Text style={styles.buttonText}>Close</Text>
-            </TouchableOpacity>
-          </View>
+    return (
+        <View style={styles.container}>
+            <View style={styles.header}>
+                <Text style={styles.title}>Leaderboards</Text>
+                <Pressable accessibilityRole="button" style={styles.button} onPress={isGuest ? onBackToLogin : handleSignOut} disabled={signingOut}>
+                    <Text style={styles.buttonText}>{isGuest ? 'Back to Login' : signingOut ? 'Logging Out...' : 'Log Out'}</Text>
+                </Pressable>
+            </View>
+            {isGuest && <Text style={styles.notice}>Temporary access without login</Text>}
+            <Text style={styles.subtitle}>Teams ranked by their highest recorded robot game score.</Text>
+            <Pressable accessibilityRole="button" style={[styles.button, { marginBottom: 12 }]} onPress={onTestSubmission} disabled={signingOut}>
+                <Text style={styles.buttonText}>Test Supabase Submission</Text>
+            </Pressable>
+            {signOutError && <Text accessibilityRole="alert" style={styles.error}>{signOutError}</Text>}
+            <View style={styles.row}>
+                <Text style={styles.rank}>Rank</Text>
+                <Text style={styles.team}>Team</Text>
+                <Text style={styles.score}>Best Score</Text>
+            </View>
+            <FlatList
+                data={entries}
+                keyExtractor={(entry) => String(entry.teamNumber)}
+                refreshing={loading}
+                onRefresh={() => setReload((value) => value + 1)}
+                renderItem={({ item, index }) => {
+                    const rank = entries.findIndex((entry) => entry.bestScore === item.bestScore) + 1;
+                    return <View style={[styles.row, index % 2 === 0 && styles.alternateRow]}>
+                        <Text style={styles.rank}>{rank}</Text>
+                        <Text style={styles.team}>{item.teamNumber}</Text>
+                        <Text style={styles.score}>{item.bestScore}</Text>
+                    </View>;
+                }}
+                ListEmptyComponent={loading
+                    ? <ActivityIndicator style={styles.empty} accessibilityLabel="Loading leaderboard" color="#0071BC" />
+                    : <View style={styles.empty}>
+                        <Text accessibilityRole={error ? 'alert' : undefined} style={error ? styles.error : styles.subtitle}>
+                            {error || (isGuest ? 'No scores are available for guests. Scores may require login until public leaderboard access is enabled in Supabase.' : 'No match scores have been posted yet.')}
+                        </Text>
+                    </View>}
+            />
+            <Pressable accessibilityRole="button" style={styles.button} onPress={() => setReload((value) => value + 1)} disabled={loading}>
+                <Text style={styles.buttonText}>{loading ? 'Loading...' : 'Refresh Scores'}</Text>
+            </Pressable>
         </View>
-      </Modal>
-
-      {loading ? (
-        <View style={{ padding: 20, alignItems: 'center' }}>
-          <ActivityIndicator size="large" color="#0071bc" />
-          <Text style={{ marginTop: 10 }}>Loading teams from The Blue Alliance...</Text>
-          <Text style={{ marginTop: 5, fontSize: 12, color: '#666' }}>Event: {regionalCode}</Text>
-        </View>
-      ) : errorMessage ? (
-        <View style={{ padding: 20, alignItems: 'center' }}>
-          <Text style={{ color: '#ff0000', textAlign: 'center', marginBottom: 10 }}>
-            {errorMessage}
-          </Text>
-          <Text style={{ fontSize: 12, color: '#666', textAlign: 'center' }}>
-            Event code: {regionalCode}
-          </Text>
-          <Text style={{ fontSize: 12, color: '#666', textAlign: 'center', marginTop: 10 }}>
-            Make sure the event exists in The Blue Alliance and the event key is correct.
-          </Text>
-        </View>
-      ) : (
-        <LeaderboardView 
-          sortedStats={filtered} 
-          showLeaderboard={showLeaderboard}
-          isLoading={loading}
-          tbaRankings={tbaRankings}
-          tbaOPRs={tbaOPRs}
-        />
-      )}
-    </View>
-  );
-};
+    );
+}
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'flex-start',
-    paddingHorizontal: 25,
-    paddingTop: 25,
-    paddingBottom: 0,
-  },
-  buttonText: {
-    fontSize: 15,
-    lineHeight: 21,
-    letterSpacing: 0.25,
-    color: 'white',
-    fontFamily: 'InterBold',
-  },
-  dropdownButton: {
-    backgroundColor: "#0071bc",
-    borderRadius: 10,
-    width: '48%',
-    height: 35,
-    justifyContent: 'center',
-    alignItems: "center",
-  },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-  },
-  modalContainer: {
-    backgroundColor: "#fff",
-    width: "70%",
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-  },
-  title: {
-    fontFamily: 'Koulen',
-    fontSize: 45,
-    alignSelf: 'flex-start',
-    marginTop: "-5%",
-    marginBottom: "-7%",
-  },
-  modalItem: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#ccc",
-  },
-  modalItemText: {
-    fontSize: 18,
-    textAlign: "center",
-    fontFamily: 'Inter',
-    paddingVertical: 5,
-  },
-  modalItemTextActive: {
-    color: '#0071bc',
-    fontWeight: 'bold',
-  },
-  modalCloseButton: {
-    marginTop: 20,
-    backgroundColor: "#0071bc",
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  selectedText: {
-    fontSize: 12,
-    color: 'white',
-    fontFamily: 'InterBold',
-  },
-  navigationBar: {
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginLeft: '-10%',
-    marginRight: '-10%',
-    paddingHorizontal: '10%',
-    paddingVertical: 10,
-    borderColor: '#0071bc',
-    borderTopWidth: 3,
-    borderBottomWidth: 3,
-    borderLeftWidth: 0,
-    borderRightWidth: 0,
-    flexDirection: 'row',
-    marginTop: 20,
-  },
-  icon: {
-    width: 25,
-    height: 25,
-    marginLeft: 8,
-  },
-  imagebox: {
-    borderRadius: 10,
-    borderWidth: 0,
-    borderColor: 'transparent',
-    height: 35,
-    width: 35,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+    container: { flex: 1, backgroundColor: '#fff', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) + 16 : 60, paddingBottom: 36 },
+    header: { gap: 12, marginBottom: 12 },
+    title: { fontSize: 32, fontWeight: 'bold', color: '#0071BC' },
+    subtitle: { fontSize: 15, color: '#606770', marginBottom: 16 },
+    notice: { fontSize: 14, color: '#606770', marginBottom: 8 },
+    button: { backgroundColor: '#0071BC', borderRadius: 10, padding: 12, alignItems: 'center' },
+    buttonText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
+    row: { flexDirection: 'row', paddingVertical: 16, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: '#E6EAF0' },
+    alternateRow: { backgroundColor: '#F0F8FD' },
+    rank: { width: 55, fontSize: 16 },
+    team: { flex: 1, fontSize: 16 },
+    score: { width: 95, textAlign: 'right', fontSize: 16, fontWeight: 'bold' },
+    empty: { paddingVertical: 32 },
+    error: { color: '#C62828', fontSize: 15, marginBottom: 16 },
 });
-
-export default Leaderboard;
