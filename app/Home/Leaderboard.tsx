@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, Image, ActivityIndicator } from "react-native";
-import { inputStyles } from "../../styles/common";
-//import BackButton from '../../../backButton';
+import { inputStyles } from "@/styles/comm
+import LeaderboardView from '../../../../components/RobotLeaderboard'; 
+import AppCache from "@/data/cache";
+import BackButton from '../../../backButton';
 
 interface Team {
   team_number: number;
@@ -38,14 +40,16 @@ interface Team {
   last_updated: string;
 }
 
-const Leaderboard = ({ onBack }: { onBack: () => void }) => {
+const Leaderboard = () => { 
   const [showLeaderboard] = useState<boolean>(true);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [filtered, setFiltered] = useState<Team[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [errorMessage, setErrorMessage] = useState<string>("");
   
   const [modalVisible, setModalVisible] = useState(false);
-  const [selectedValue, setSelectedValue] = useState<string>("Ranking");
-  const [sortField, setSortField] = useState<keyof Team | 'opr' | 'dpr' | 'rank'>("rank");
-  //const [tbaRankings, setTbaRankings] = useState<TBARankings | null>(null);
-  //const [tbaOPRs, setTbaOPRs] = useState<TBAOPRs | null>(null);
+  const [selectedValue, setSelectedValue] = useState<string>("R
 
   const [items] = useState<{ label: string; value: keyof Team | 'opr' | 'dpr' | 'rank' }[]>([
     { label: "Ranking", value: "rank" },
@@ -59,39 +63,22 @@ const Leaderboard = ({ onBack }: { onBack: () => void }) => {
     { label: "Defensive Power Rating", value: "dpr" },
   ]);
 
-  
-  
-  const updateSorting = (label: string, value: keyof Team | 'opr' | 'dpr' | 'rank') => {
-    setSelectedValue(label);
-    setSortField(value);
-    setModalVisible(false);
-  };
-
   return (
     <View style={styles.container}>
-      <View style={styles.heading}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={styles.backButton}
-          onPress={onBack}
-        >
-          <Text style={styles.backButtonText}>&lt;</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Leaderboard</Text>
-      </View>
+      <BackButton buttonName="Home Page" />
+      <Text style={styles.title}>Leaderboard</Text>
       
       <View style={styles.navigationBar}>
         <View style={[inputStyles.inputContainer, { width: '48%', height: 35 }]}>
           <TextInput
-            style={[inputStyles.inputInContainer, { fontSize: 11.5, marginTop: 5 }]}
+            style={[inputStyles.inputInContainer, {fontSize: 11.5} , {marginTop: 5}]}
             placeholder="Search Team"
-            //onChangeText={handleSearch}
+            onChangeText={handleSearch}
             maxLength={5}
-            //value={searchQuery}
+            value={searchQuery}
           />
           <Image
-            
+            source={require('../../../../assets/images/search.png')}
             style={styles.icon}
           />
         </View>
@@ -134,6 +121,34 @@ const Leaderboard = ({ onBack }: { onBack: () => void }) => {
           </View>
         </View>
       </Modal>
+
+      {loading ? (
+        <View style={{ padding: 20, alignItems: 'center' }}>
+          <ActivityIndicator size="large" color="#0071bc" />
+          <Text style={{ marginTop: 10 }}>Loading teams from The Blue Alliance...</Text>
+          <Text style={{ marginTop: 5, fontSize: 12, color: '#666' }}>Event: {regionalCode}</Text>
+        </View>
+      ) : errorMessage ? (
+        <View style={{ padding: 20, alignItems: 'center' }}>
+          <Text style={{ color: '#ff0000', textAlign: 'center', marginBottom: 10 }}>
+            {errorMessage}
+          </Text>
+          <Text style={{ fontSize: 12, color: '#666', textAlign: 'center' }}>
+            Event code: {regionalCode}
+          </Text>
+          <Text style={{ fontSize: 12, color: '#666', textAlign: 'center', marginTop: 10 }}>
+            Make sure the event exists in The Blue Alliance and the event key is correct.
+          </Text>
+        </View>
+      ) : (
+        <LeaderboardView 
+          sortedStats={filtered} 
+          showLeaderboard={showLeaderboard}
+          isLoading={loading}
+          tbaRankings={tbaRankings}
+          tbaOPRs={tbaOPRs}
+        />
+      )}
     </View>
   );
 };
@@ -142,26 +157,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'flex-start',
-    paddingHorizontal: 15,
-    paddingTop: 40,
-  },
-  heading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  backButton: {
-    width: 40,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 6,
-  },
-  backButtonText: {
-    color: '#0071bc',
-    fontSize: 32,
-    fontWeight: 'bold',
-    lineHeight: 38,
+    paddingHorizontal: 25,
+    paddingTop: 25,
+    paddingBottom: 0,
   },
   buttonText: {
     fontSize: 15,
@@ -194,6 +192,9 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: 'Koulen',
     fontSize: 45,
+    alignSelf: 'flex-start',
+    marginTop: "-5%",
+    marginBottom: "-7%",
   },
   modalItem: {
     paddingVertical: 12,
