@@ -2,11 +2,44 @@ import { TextInput, Pressable, Image, Text, View, StyleSheet, ScrollView, Keyboa
 import React, { useState } from 'react';
 import { useFonts } from 'expo-font';
 import Signup from './Signup';
+import Leaderboard from './Home/Leaderboard';
+import TestSubmission from './Home/TestSubmission';
+import MapScreen from './Home/Match/Map';
+import Mission from './Home/Match/Mission';
+import { useAuth } from '../lib/useAuth';
+import { signInWithUsername } from '../lib/usernameAuth';
 
-const Login: React.FC<{ onCreateAccount: () => void }> = ({ onCreateAccount }) => {
+
+interface LoginProps {
+    onCreateAccount: () => void;
+    onViewLeaderboards: () => void;
+    onViewMap: () => void;
+    onTestSubmission: () => void;
+    sessionError: string | null;
+}
+
+const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onViewMap, onTestSubmission, sessionError }) => {
     const [username, setUsername] = useState<string>('');
     const [password, setPassword] = useState<string>('');
     const [authError, setAuthError] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
+
+    const handleLogin = async () => {
+        if (submitting) return;
+        setAuthError(null);
+        if (!username.trim() || !password) {
+            setAuthError('Enter your username and password.');
+            return;
+        }
+        setSubmitting(true);
+        try {
+            await signInWithUsername(username, password);
+        } catch (error) {
+            setAuthError(error instanceof Error ? error.message : 'Unable to log in. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     const [fontLoaded] = useFonts({
         Koulen: require('../assets/Koulen-Regular.ttf'),
@@ -32,11 +65,11 @@ const Login: React.FC<{ onCreateAccount: () => void }> = ({ onCreateAccount }) =
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={{ flex: 1, backgroundColor: 'transparent' }}
             >
-                <ScrollView contentContainerStyle={styles.container3}>
+                <ScrollView contentContainerStyle={styles.container3} keyboardShouldPersistTaps="handled">
                     <View style={styles.container}>
                         <Image source={require('../assets/logo.png')} style={styles.logo} />
                         <Text style={styles.title}>Login</Text>
-                        <Text style={styles.subtitle}>Welcome to the 589 Scouting App!</Text>
+                        <Text style={styles.subtitle}>Welcome to the FLL Scouting App!</Text>
 
                         <Text style={styles.Smallsubtitle}>Username</Text>
                         <TextInput
@@ -46,6 +79,10 @@ const Login: React.FC<{ onCreateAccount: () => void }> = ({ onCreateAccount }) =
                             value={username}
                             onChangeText={setUsername}
                             autoCapitalize="none"
+                            autoCorrect={false}
+                            autoComplete="username"
+                            maxLength={32}
+                            editable={!submitting}
                         />
 
                         <Text style={styles.Smallsubtitle}>Password</Text>
@@ -56,29 +93,41 @@ const Login: React.FC<{ onCreateAccount: () => void }> = ({ onCreateAccount }) =
                             value={password}
                             onChangeText={setPassword}
                             secureTextEntry
+                            autoCapitalize="none"
+                            autoComplete="current-password"
+                            editable={!submitting}
+                            returnKeyType="go"
+                            onSubmitEditing={handleLogin}
                         />
 
-                        {authError && <Text style={styles.errorText}>{authError}</Text>}
+                        {(authError || sessionError) && <Text accessibilityRole="alert" style={styles.errorText}>{authError || sessionError}</Text>}
                         <View style={styles.container2} />
 
                         <Pressable
                             style={[
                                 styles.buttonLogin,
-                                (!username || !password) && styles.buttonLoginDisabled,
+                                (!username.trim() || !password || submitting) && styles.buttonLoginDisabled,
                             ]}
-                            onPress={() => {
-                                setAuthError(null);
-                                if (!username || !password) {
-                                    setAuthError('Enter your username and password.');
-                                }
-                            }}
-                            disabled={!username || !password}
+                            accessibilityRole="button"
+                            onPress={handleLogin}
+                            disabled={!username.trim() || !password || submitting}
                         >
-                            <Text style={styles.buttonText}>Log In</Text>
+                            <Text style={styles.buttonText}>{submitting ? 'Logging In...' : 'Log In'}</Text>
                         </Pressable>
 
-                        <Pressable style={styles.buttonLogin} onPress={onCreateAccount}>
+                        <Pressable accessibilityRole="button" style={styles.buttonLogin} onPress={onCreateAccount} disabled={submitting}>
                             <Text style={styles.buttonText}>Create an Account</Text>
+                        </Pressable>
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onTestSubmission} disabled={submitting}>
+                            <Text style={styles.buttonText}>Test Supabase Submission</Text>
+                        </Pressable>
+
+                        {/* TEMPORARY: remove this button and the guestLeaderboard state after testing. */}
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onViewLeaderboards} disabled={submitting}>
+                            <Text style={styles.buttonText}>Leaderboards (Temporary — No Login)</Text>
+                        </Pressable>
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onViewMap} disabled={submitting}>
+                            <Text style={styles.buttonText}>Map (Temporary — No Login)</Text>
                         </Pressable>
                     </View>
                 </ScrollView>
@@ -88,13 +137,59 @@ const Login: React.FC<{ onCreateAccount: () => void }> = ({ onCreateAccount }) =
 };
 
 const App: React.FC = () => {
-    const [screen, setScreen] = useState<'login' | 'signup'>('login');
+    const [screen, setScreen] = useState<'login' | 'signup' | 'submission'>('login');
+    const [guestLeaderboard, setGuestLeaderboard] = useState(false);
+    const [guestMap, setGuestMap] = useState(false);
+    const { session, loading, error } = useAuth();
+    const [mission, setMission] = useState<string | null>(null);
+
+    if (screen === 'submission') {
+        return <TestSubmission
+            key={session?.user.id ?? 'guest'}
+            userId={session?.user.id ?? null}
+            onBack={() => setScreen('login')}
+            onLogin={() => { setGuestLeaderboard(false); setScreen('login'); }}
+        />;
+    }
+
+
+    if (mission) {
+        return <Mission missionId={mission} onBack={() => setMission(null)} />;
+    }
+
+    if (guestMap) {
+        return <MapScreen onBack={() => setGuestMap(false)} onSelectMission={setMission} />;
+    }
+
+    if (guestLeaderboard || session) {
+        return <Leaderboard
+            key={session?.user.id ?? 'guest'}
+            isGuest={!session}
+            onTestSubmission={() => setScreen('submission')}
+            onBackToLogin={() => { setGuestLeaderboard(false); setScreen('login'); }}
+        />;
+    }
+
+    if (loading) {
+        return <View style={styles.container}>
+            <Text>Restoring session...</Text>
+            <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={() => setGuestLeaderboard(true)}>
+                <Text style={styles.buttonText}>Leaderboards (Temporary — No Login)</Text>
+            </Pressable>
+        </View>;
+    }
 
     if (screen === 'signup') {
         return <Signup onBackToLogin={() => setScreen('login')} />;
     }
 
-    return <Login onCreateAccount={() => setScreen('signup')} />;
+    return <Login
+        onCreateAccount={() => setScreen('signup')}
+        onViewLeaderboards={() => setGuestLeaderboard(true)}
+        onViewMap={() => setGuestMap(true)}
+        onTestSubmission={() => setScreen('submission')}
+        sessionError={error}
+    />;
 };
 
 const styles = StyleSheet.create({
@@ -210,6 +305,10 @@ const styles = StyleSheet.create({
         backgroundColor: '#00BCF0',
         borderWidth: 10,
         borderColor: '#00BCF0',
+    },
+    temporaryButton: {
+        backgroundColor: '#606770',
+        borderColor: '#606770',
     },
     loadingText: {
         textAlign: 'center',

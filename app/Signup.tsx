@@ -1,6 +1,7 @@
 import { TextInput, Pressable, Image, Text, View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard } from 'react-native';
 import React, { useState } from 'react';
 import { useFonts } from 'expo-font';
+import { signUpWithUsername } from '../lib/usernameAuth';
 
 interface SignupProps {
     onBackToLogin?: () => void;
@@ -8,10 +9,36 @@ interface SignupProps {
 
 const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
     const [name, setName] = useState<string>('');
-    const [email, setEmail] = useState<string>('');
     const [username, setUsername] = useState<string>('');
     const [password, setPassword] = useState<string>('');
     const [confirmPassword, setConfirmPassword] = useState<string>('');
+    const [submitting, setSubmitting] = useState(false);
+    const [authError, setAuthError] = useState<string | null>(null);
+
+    const handleSignup = async () => {
+        if (submitting) return;
+        setAuthError(null);
+        if (!name.trim() || !username.trim() || !password || !confirmPassword) {
+            setAuthError('Fill in all fields to create an account.');
+            return;
+        }
+        if (password.length < 6) {
+            setAuthError('Use a password with at least 6 characters.');
+            return;
+        }
+        if (password !== confirmPassword) {
+            setAuthError('Passwords do not match.');
+            return;
+        }
+        setSubmitting(true);
+        try {
+            await signUpWithUsername(name, username, password);
+        } catch (error) {
+            setAuthError(error instanceof Error ? error.message : 'Unable to create an account. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     const [fontLoaded] = useFonts({
         Koulen: require('../assets/Koulen-Regular.ttf'),
@@ -37,28 +64,20 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={{ flex: 1, backgroundColor: 'transparent' }}
             >
-                <ScrollView contentContainerStyle={styles.container3}>
+                <ScrollView contentContainerStyle={styles.container3} keyboardShouldPersistTaps="handled">
                     <View style={styles.container}>
                         <Image source={require('../assets/logo.png')} style={styles.logo} />
                         <Text style={styles.title}>Sign Up</Text>
-                        <Text style={styles.subtitle}>Welcome to the 589 Scouting App</Text>
+                        <Text style={styles.subtitle}>Welcome to the FLL Scouting App!</Text>
 
-                        <Text style={styles.Smallsubtitle}>Name</Text>
+                        <Text style={styles.Smallsubtitle}>Full Name</Text>
                         <TextInput
                             style={styles.dropdownButton}
-                            placeholder="Enter Name"
+                            placeholder="Enter first and last name"
                             placeholderTextColor="#BDBDBD"
                             value={name}
                             onChangeText={setName}
-                        />
-
-                        <Text style={styles.Smallsubtitle}>Email</Text>
-                        <TextInput
-                            style={styles.dropdownButton}
-                            placeholder="Enter Email"
-                            placeholderTextColor="#BDBDBD"
-                            value={email}
-                            onChangeText={setEmail}
+                            editable={!submitting}
                         />
 
                         <Text style={styles.Smallsubtitle}>Username</Text>
@@ -69,6 +88,10 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
                             value={username}
                             onChangeText={setUsername}
                             autoCapitalize="none"
+                            autoCorrect={false}
+                            autoComplete="username-new"
+                            maxLength={32}
+                            editable={!submitting}
                         />
 
                         <Text style={styles.Smallsubtitle}>Password</Text>
@@ -79,25 +102,34 @@ const Signup: React.FC<SignupProps> = ({ onBackToLogin }) => {
                             value={password}
                             onChangeText={setPassword}
                             secureTextEntry
+                            autoCapitalize="none"
+                            autoComplete="new-password"
+                            editable={!submitting}
                         />
 
                         <Text style={styles.Smallsubtitle}>Confirm Password</Text>
                         <TextInput
                             style={styles.dropdownButton}
-                            marginBottom={10}
                             placeholder="Re-enter Password"
                             placeholderTextColor="#BDBDBD"
                             value={confirmPassword}
                             onChangeText={setConfirmPassword}
                             secureTextEntry
+                            autoCapitalize="none"
+                            autoComplete="new-password"
+                            editable={!submitting}
+                            returnKeyType="go"
+                            onSubmitEditing={handleSignup}
                         />
 
-                        <Pressable style={styles.buttonLogin}>
-                            <Text style={styles.buttonText}>Sign Up</Text>
+                        {authError && <Text accessibilityRole="alert" style={styles.errorText}>{authError}</Text>}
+                        <View style={styles.space} />
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, submitting && styles.buttonDisabled]} onPress={handleSignup} disabled={submitting}>
+                            <Text style={styles.buttonText}>{submitting ? 'Creating Account...' : 'Sign Up'}</Text>
                         </Pressable>
 
                         {onBackToLogin && (
-                            <Pressable style={[styles.buttonLogin, styles.secondaryButton]} onPress={onBackToLogin}>
+                            <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.secondaryButton]} onPress={onBackToLogin} disabled={submitting}>
                                 <Text style={styles.buttonText}>Back to Login</Text>
                             </Pressable>
                         )}
@@ -113,6 +145,9 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         padding: 25,
+    },
+    space: {
+        height: 15,
     },
     container3: {
         flexGrow: 1,
@@ -148,6 +183,18 @@ const styles = StyleSheet.create({
     secondaryButton: {
         backgroundColor: '#0071BC',
         borderColor: '#0071BC',
+    },
+    buttonDisabled: {
+        opacity: 0.5,
+    },
+    errorText: {
+        color: '#C62828',
+        marginTop: 12,
+    },
+    usernameHint: {
+        color: '#606770',
+        fontSize: 12,
+        marginTop: 6,
     },
     buttonText: {
         fontSize: 16,
