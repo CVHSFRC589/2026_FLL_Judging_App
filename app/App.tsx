@@ -6,9 +6,11 @@ import Leaderboard from './Home/Leaderboard';
 import TestSubmission from './Home/TestSubmission';
 import MapScreen from './Home/Match/Map';
 import Mission from './Home/Match/Mission';
+import Home from './Home/Home';
 import { useAuth } from '../lib/useAuth';
 import { signInWithUsername } from '../lib/usernameAuth';
-
+import { supabase } from '../lib/supabase';
+import { EMPTY_REPORT, MatchReport } from '../lib/matchReport';
 
 interface LoginProps {
     onCreateAccount: () => void;
@@ -122,7 +124,6 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onVi
                             <Text style={styles.buttonText}>Test Supabase Submission</Text>
                         </Pressable>
 
-                        {/* TEMPORARY: remove this button and the guestLeaderboard state after testing. */}
                         <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onViewLeaderboards} disabled={submitting}>
                             <Text style={styles.buttonText}>Leaderboards (Temporary — No Login)</Text>
                         </Pressable>
@@ -139,9 +140,11 @@ const Login: React.FC<LoginProps> = ({ onCreateAccount, onViewLeaderboards, onVi
 const App: React.FC = () => {
     const [screen, setScreen] = useState<'login' | 'signup' | 'submission'>('login');
     const [guestLeaderboard, setGuestLeaderboard] = useState(false);
+    const [showLeaderboard, setShowLeaderboard] = useState(false);
     const [guestMap, setGuestMap] = useState(false);
-    const { session, loading, error } = useAuth();
     const [mission, setMission] = useState<string | null>(null);
+    const [report, setReport] = useState<MatchReport>(EMPTY_REPORT);
+    const { session, loading, error } = useAuth();
 
     if (screen === 'submission') {
         return <TestSubmission
@@ -152,21 +155,38 @@ const App: React.FC = () => {
         />;
     }
 
-
     if (mission) {
-        return <Mission missionId={mission} onBack={() => setMission(null)} />;
+        return <Mission
+            missionId={mission}
+            report={report}
+            onChange={setReport}
+            onBack={() => setMission(null)}
+        />;
     }
 
     if (guestMap) {
         return <MapScreen onBack={() => setGuestMap(false)} onSelectMission={setMission} />;
     }
 
-    if (guestLeaderboard || session) {
+    if (guestLeaderboard || (session && showLeaderboard)) {
         return <Leaderboard
             key={session?.user.id ?? 'guest'}
             isGuest={!session}
             onTestSubmission={() => setScreen('submission')}
-            onBackToLogin={() => { setGuestLeaderboard(false); setScreen('login'); }}
+            onBackToLogin={() => {
+                setGuestLeaderboard(false);
+                setShowLeaderboard(false);
+                setScreen('login');
+            }}
+        />;
+    }
+
+    if (session) {
+        return <Home
+            onBack={() => { void supabase?.auth.signOut(); }}
+            onOpenLeaderboard={() => setShowLeaderboard(true)}
+            onOpenInnovation={() => {}}
+            onOpenMatch={() => setGuestMap(true)}
         />;
     }
 
