@@ -53,8 +53,7 @@ const MapScreen: React.FC<MapProps> = ({ onBack, onSelectMission }) => {
         };
     }, []);
 
-    const asset = Image.resolveAssetSource(MAP_SOURCE);
-    const aspect = asset.width / asset.height;
+    const aspect = REF_W / REF_H;
     let mapW = width;
     let mapH = width / aspect;
     if (mapH > height) {

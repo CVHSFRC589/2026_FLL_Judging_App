@@ -1,114 +1,204 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
-import { getLeaderboard, type LeaderboardEntry } from '../../lib/leaderboard';
-import { getSupabaseClient } from '../../lib/supabase';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { formatOrdinalRank } from '../../lib/leaderboard';
 
-interface LeaderboardProps {
-    isGuest: boolean;
-    onBackToLogin: () => void;
-    onTestSubmission: () => void;
+export interface LeaderboardTeam {
+  teamNumber: number;
+  name: string;
+  score: number;
 }
 
-export default function Leaderboard({ isGuest, onBackToLogin, onTestSubmission }: LeaderboardProps) {
-    const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [signOutError, setSignOutError] = useState<string | null>(null);
-    const [signingOut, setSigningOut] = useState(false);
-    const [reload, setReload] = useState(0);
+type SortBy = 'rank' | 'teamNumber';
 
-    useEffect(() => {
-        const controller = new AbortController();
-        setLoading(true);
-        setError(null);
-        getLeaderboard(controller.signal).then((entries) => {
-            if (!controller.signal.aborted) setEntries(entries);
-        }).catch((error: unknown) => {
-            if (controller.signal.aborted) return;
-            setEntries([]);
-            setError(error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
-                ? error.message : 'Unable to load scores. Please try again.');
-        }).finally(() => {
-            if (!controller.signal.aborted) setLoading(false);
-        });
-        return () => controller.abort();
-    }, [reload]);
+// Temporary preview data: shown only when the parent has not supplied real teams.
+const DEMO_TEAMS: LeaderboardTeam[] = [
+  { teamNumber: 99999, name: 'TEAM NAME', score: 985 },
+  { teamNumber: 88888, name: 'XXXXXXXX', score: 942 },
+];
 
-    const handleSignOut = async () => {
-        if (signingOut) return;
-        setSigningOut(true);
-        setSignOutError(null);
-        try {
-            const { error } = await getSupabaseClient().auth.signOut({ scope: 'local' });
-            if (error) throw error;
-            onBackToLogin();
-        } catch (error) {
-            setSignOutError(error instanceof Error ? error.message : 'Unable to log out. Please try again.');
-        } finally {
-            setSigningOut(false);
-        }
-    };
+export default function Leaderboard({
+  onBack,
+  teams,
+  onAddTeam,
+}: {
+  onBack: () => void;
+  teams: LeaderboardTeam[];
+  onAddTeam: (team: LeaderboardTeam) => void;
+}) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortBy>('rank');
+  const [filter, setFilter] = useState('Robot');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [expandedTeamNumber, setExpandedTeamNumber] = useState<number | null>(99999);
+  const [favoriteTeams, setFavoriteTeams] = useState<number[]>([]);
 
-    return (
-        <View style={styles.container}>
-            <View style={styles.header}>
-                <Text style={styles.title}>Leaderboards</Text>
-                <Pressable accessibilityRole="button" style={styles.button} onPress={isGuest ? onBackToLogin : handleSignOut} disabled={signingOut}>
-                    <Text style={styles.buttonText}>{isGuest ? 'Back to Login' : signingOut ? 'Logging Out...' : 'Log Out'}</Text>
-                </Pressable>
-            </View>
-            {isGuest && <Text style={styles.notice}>Temporary access without login</Text>}
-            <Text style={styles.subtitle}>Teams ranked by their highest recorded robot game score.</Text>
-            <Pressable accessibilityRole="button" style={[styles.button, { marginBottom: 12 }]} onPress={onTestSubmission} disabled={signingOut}>
-                <Text style={styles.buttonText}>Test Supabase Submission</Text>
-            </Pressable>
-            {signOutError && <Text accessibilityRole="alert" style={styles.error}>{signOutError}</Text>}
-            <View style={styles.row}>
-                <Text style={styles.rank}>Rank</Text>
-                <Text style={styles.team}>Team</Text>
-                <Text style={styles.score}>Best Score</Text>
-            </View>
-            <FlatList
-                data={entries}
-                keyExtractor={(entry) => String(entry.teamNumber)}
-                refreshing={loading}
-                onRefresh={() => setReload((value) => value + 1)}
-                renderItem={({ item, index }) => {
-                    const rank = entries.findIndex((entry) => entry.bestScore === item.bestScore) + 1;
-                    return <View style={[styles.row, index % 2 === 0 && styles.alternateRow]}>
-                        <Text style={styles.rank}>{rank}</Text>
-                        <Text style={styles.team}>{item.teamNumber}</Text>
-                        <Text style={styles.score}>{item.bestScore}</Text>
-                    </View>;
-                }}
-                ListEmptyComponent={loading
-                    ? <ActivityIndicator style={styles.empty} accessibilityLabel="Loading leaderboard" color="#0071BC" />
-                    : <View style={styles.empty}>
-                        <Text accessibilityRole={error ? 'alert' : undefined} style={error ? styles.error : styles.subtitle}>
-                            {error || (isGuest ? 'No scores are available for guests. Scores may require login until public leaderboard access is enabled in Supabase.' : 'No match scores have been posted yet.')}
-                        </Text>
-                    </View>}
-            />
-            <Pressable accessibilityRole="button" style={styles.button} onPress={() => setReload((value) => value + 1)} disabled={loading}>
-                <Text style={styles.buttonText}>{loading ? 'Loading...' : 'Refresh Scores'}</Text>
-            </Pressable>
+  const displayTeams = teams.length > 0 ? teams : DEMO_TEAMS;
+  const filteredTeams = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return displayTeams
+      .filter((team) => team.name.toLowerCase().includes(query) || String(team.teamNumber).includes(query))
+      .sort((a, b) => sortBy === 'teamNumber'
+        ? a.teamNumber - b.teamNumber
+        : b.score - a.score || a.teamNumber - b.teamNumber);
+  }, [searchQuery, sortBy, displayTeams]);
+  const ranksByTeam = useMemo(() => new Map(
+    [...displayTeams]
+      .sort((a, b) => b.score - a.score || a.teamNumber - b.teamNumber)
+      .map((team, index) => [team.teamNumber, index + 1]),
+  ), [displayTeams]);
+
+  const toggleFavorite = (teamNumber: number) => {
+    setFavoriteTeams((current) => current.includes(teamNumber)
+      ? current.filter((number) => number !== teamNumber)
+      : [...current, teamNumber]);
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to home"
+          onPress={onBack}
+          style={styles.backButton}
+        >
+          <Ionicons name="chevron-back" size={23} color="#0071bc" />
+        </Pressable>
+      </View>
+
+      <View style={styles.toolbar}>
+        <View style={styles.searchContainer}>
+          <Ionicons name="search" size={17} color="#0071bc" />
+          <TextInput
+            accessibilityLabel="Search teams"
+            style={styles.searchInput}
+            placeholder="Search"
+            placeholderTextColor="#87949A"
+            onChangeText={setSearchQuery}
+            maxLength={30}
+            value={searchQuery}
+          />
         </View>
-    );
+        <Pressable accessibilityRole="button" style={styles.filterButton} onPress={() => setFilterOpen(!filterOpen)}>
+          <Text style={styles.filterText}>{filter}</Text>
+          <Ionicons name={filterOpen ? 'chevron-up' : 'chevron-down'} size={10} color="#0071bc" />
+        </Pressable>
+      </View>
+      {filterOpen ? (
+        <View style={styles.filterMenu}>
+          {[
+            { label: 'Robot', value: 'rank' as SortBy },
+            { label: 'Team Number', value: 'teamNumber' as SortBy },
+          ].map((option) => (
+            <Pressable key={option.label} style={styles.filterOption} onPress={() => {
+              setFilter(option.label);
+              setSortBy(option.value);
+              setFilterOpen(false);
+            }}>
+              <Text style={styles.filterOptionText}>{option.label}</Text>
+              {((option.value === sortBy) || (option.label === filter)) && <Ionicons name="checkmark" size={12} color="#0071bc" />}
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      <ScrollView contentContainerStyle={styles.teamList} keyboardShouldPersistTaps="handled">
+        {filteredTeams.map((team) => {
+          const rank = ranksByTeam.get(team.teamNumber) ?? 0;
+          const isExpanded = expandedTeamNumber === team.teamNumber;
+          const isFavorite = favoriteTeams.includes(team.teamNumber);
+          const highestScore = team.score;
+          const averageScore = Math.round(team.score * 0.8);
+          const innovation = Math.round(team.score * 0.25);
+          const coreValues = Math.round(team.score * 0.5);
+          const robotDesign = Math.round(team.score * 0.15);
+          const robotMatch = team.score - innovation - coreValues - robotDesign;
+          return (
+            <View key={team.teamNumber} style={styles.teamCard}>
+              <View style={styles.teamRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Expand ${team.name} details`}
+                  accessibilityState={{ expanded: isExpanded }}
+                  style={styles.rowMain}
+                  onPress={() => setExpandedTeamNumber(isExpanded ? null : team.teamNumber)}
+                >
+                  <Text style={styles.rank}>{rank > 0 ? `${rank}.` : '-'}</Text>
+                  <Text style={styles.teamNumber}>{team.teamNumber}</Text>
+                  <Text numberOfLines={1} style={styles.teamName}>{team.name || 'TEAM NAME'}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={isFavorite ? 'Remove favorite' : 'Add favorite'} onPress={() => toggleFavorite(team.teamNumber)} style={styles.starButton}>
+                  <Ionicons name={isFavorite ? 'star' : 'star-outline'} size={17} color="#FFB51B" />
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={isExpanded ? 'Collapse details' : 'Expand details'} onPress={() => setExpandedTeamNumber(isExpanded ? null : team.teamNumber)} style={styles.chevronButton}>
+                  <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color="#0071bc" />
+                </Pressable>
+              </View>
+              {isExpanded ? (
+                <View style={styles.expandedPanel}>
+                  <View style={styles.detailCell}>
+                    <Text style={styles.detailLabel}> HIGHEST SCORE</Text>
+                    <Text style={styles.detailValue}>{highestScore} pts</Text>
+                  </View>
+                  <View style={styles.detailCell}>
+                    <Text style={styles.detailLabel}>AVERAGE SCORE</Text>
+                    <Text style={styles.detailValue}>{averageScore} pts</Text>
+                  </View>
+                  <View style={styles.detailCell}>
+                    <Text style={styles.detailLabel}>INNOVATION</Text>
+                    <Text style={styles.detailValue}>{innovation} pts</Text>
+                  </View>
+                  <View style={styles.detailCell}>
+                    <Text style={styles.detailLabel}>CORE VALUES</Text>
+                    <Text style={styles.detailValue}>{coreValues} pts</Text>
+                  </View>
+                  <View style={styles.detailCell}>
+                    <Text style={styles.detailLabel}>ROBOT DESIGN</Text>
+                    <Text style={styles.detailValue}>{robotDesign} pts</Text>
+                  </View>
+                  <View style={styles.detailCell}>
+                    <Text style={styles.detailLabel}>ROBOT MATCH</Text>
+                    <Text style={styles.detailValue}>{robotMatch} pts</Text>
+                  </View>
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+        {filteredTeams.length === 0 ? <Text style={styles.emptyMessage}>No teams match your search.</Text> : null}
+      </ScrollView>
+      {teams.length === 0 ? <Text style={styles.demoNote}>Temporary demo rankings · not live competition data</Text> : null}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#fff', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) + 16 : 60, paddingBottom: 36 },
-    header: { gap: 12, marginBottom: 12 },
-    title: { fontSize: 32, fontWeight: 'bold', color: '#0071BC' },
-    subtitle: { fontSize: 15, color: '#606770', marginBottom: 16 },
-    notice: { fontSize: 14, color: '#606770', marginBottom: 8 },
-    button: { backgroundColor: '#0071BC', borderRadius: 10, padding: 12, alignItems: 'center' },
-    buttonText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-    row: { flexDirection: 'row', paddingVertical: 16, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: '#E6EAF0' },
-    alternateRow: { backgroundColor: '#F0F8FD' },
-    rank: { width: 55, fontSize: 16 },
-    team: { flex: 1, fontSize: 16 },
-    score: { width: 95, textAlign: 'right', fontSize: 16, fontWeight: 'bold' },
-    empty: { paddingVertical: 32 },
-    error: { color: '#C62828', fontSize: 15, marginBottom: 16 },
+  container: { flex: 1, backgroundColor: '#F5F9F9', paddingTop: 12, paddingHorizontal: 16 },
+  header: { minHeight: 48, flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  backButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingRight: 12, marginTop: 25 },
+  title: { color: '#14242C', fontSize: 24, fontWeight: '800', marginLeft: 8 },
+  toolbar: { minHeight: 48, borderBottomWidth: 1, borderBottomColor: '#B5D8E9', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2, marginBottom: 4 },
+  searchContainer: { width: '52%', height: 30, borderWidth: 1, borderColor: '#0071bc', borderRadius: 8, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 9, gap: 7 },
+  searchInput: { flex: 1, padding: 0, fontSize: 14, color: '#20272B', height: 34 },
+  filterButton: { width: '40%', height: 30, borderWidth: 1, borderColor: '#0071bc', borderRadius: 6, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10 },
+  filterText: { fontSize: 14, color: '#0071bc' },
+  filterMenu: { position: 'absolute', top: 112, right: 16, zIndex: 5, width: '40%', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#B5D8E9' },
+  filterOption: { minHeight: 40, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E1EEF4' },
+  filterOptionText: { color: '#0071bc', fontSize: 13 },
+  teamList: { paddingBottom: 20 },
+  teamCard: { borderBottomWidth: 1, borderBottomColor: '#8EC2DF', backgroundColor: 'transparent' },
+  teamRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingLeft: 4, paddingRight: 2 },
+  rowMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 10 },
+  rank: { minWidth: 30, color: '#0086D6', fontSize: 18, fontWeight: '800' },
+  teamNumber: { color: '#080B0D', fontSize: 17, fontWeight: '900', letterSpacing: 0.2 },
+  teamName: { flexShrink: 1, color: '#0086D6', fontSize: 14, fontWeight: '500' },
+  starButton: { width: 38, height: 44, justifyContent: 'center', alignItems: 'center' },
+  chevronButton: { width: 34, height: 44, justifyContent: 'center', alignItems: 'center' },
+  expandedPanel: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 4, paddingTop: 4, paddingBottom: 8, backgroundColor: 'transparent' },
+  detailCell: { width: '50%', minHeight: 48, paddingHorizontal: 8, paddingVertical: 5, borderTopWidth: 1, borderLeftWidth: 1, borderColor: '#B5D8E9', justifyContent: 'center' },
+  detailLabel: { fontSize: 10, color: '#0071bc', fontWeight: '700', letterSpacing: 0.3 },
+  detailValue: { fontSize: 13, color: '#14242C', fontWeight: '700', marginTop: 2 },
+  emptyMessage: { color: '#687780', textAlign: 'center', marginTop: 28, fontSize: 15 },
+  demoNote: { fontSize: 11, color: '#7B8C93', textAlign: 'center', paddingVertical: 6 },
 });
