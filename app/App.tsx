@@ -117,6 +117,9 @@ export default function App() {
                         <Pressable accessibilityRole="button" style={[styles.button, styles.primaryButton]} onPress={() => setShowSignup(true)}>
                             <Text style={styles.buttonText}>Sign Up</Text>
                         </Pressable>
+                        <Pressable accessibilityRole="button" style={[styles.buttonLogin, styles.temporaryButton]} onPress={onViewPregame} disabled={submitting}>
+                            <Text style={styles.buttonText}>Pregame (Temporary — No Login)</Text>
+                        </Pressable>
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>

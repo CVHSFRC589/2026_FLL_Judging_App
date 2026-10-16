@@ -14,6 +14,21 @@ export type Database = {
   }
   public: {
     Tables: {
+      teams: {
+        Row: {
+          team_name: string
+          team_number: number
+        }
+        Insert: {
+          team_name: string
+          team_number: number
+        }
+        Update: {
+          team_name?: string
+          team_number?: number
+        }
+        Relationships: []
+      }
       match_reports: {
         Row: {
           created_at: string
