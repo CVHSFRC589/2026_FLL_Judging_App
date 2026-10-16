@@ -7,6 +7,7 @@ export interface MatchReport {
     mission_04_leaves: number;
     mission_04_katydid_removed: boolean;
     mission_05: number;
+    mission_05_connection: boolean;
     mission_06: number;
     mission_07: number;
     mission_08: boolean;
@@ -34,14 +35,15 @@ export const EMPTY_REPORT: MatchReport = {
     mission_04_leaves: 0,
     mission_04_katydid_removed: false,
     mission_05: 0,
+    mission_05_connection: false,
     mission_06: 0,
     mission_07: 0,
     mission_08: false,
     mission_09_platform_raised: false,
     mission_09_camera_deployed: false,
     mission_09_seed_removed: false,
-    mission_10_spider_intact: false,
-    mission_10_snail_intact: false,
+    mission_10_spider_intact: true,
+    mission_10_snail_intact: true,
     mission_11: false,
     mission_12_cane_raised: false,
     mission_12_support_tie: false,
@@ -68,6 +70,7 @@ export const envBonusAllowed = (r: MatchReport, choice: number): boolean => {
 export function normalizeReport(r: MatchReport): MatchReport {
     const next = { ...r };
     if (next.mission_04_leaves !== 2) next.mission_04_katydid_removed = false;
+    if (next.mission_05 !== 2) next.mission_05_connection = false;
     next.mission_14_touching_mat = Math.min(next.mission_14_touching_mat, next.mission_14_contained);
     if (next.mission_15_env_bonus !== 0 && !envBonusAllowed(next, next.mission_15_env_bonus)) {
         next.mission_15_env_bonus = 0;

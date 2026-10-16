@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { MAX_SEEDS_M14, MatchReport, envBonusAllowed, normalizeReport } from '../../../lib/matchReport';
@@ -65,10 +65,17 @@ const MISSIONS: Record<number, { title: string; controls: Control[] }> = {
     },
     5: {
         title: 'Reaching Roots',
-        controls: [{
-            kind: 'choice', field: 'mission_05',
-            options: ['The plant root is partially extended', 'The plant root is completely extended'],
-        }],
+        controls: [
+            {
+                kind: 'choice', field: 'mission_05',
+                options: ['The plant root is partially extended', 'The plant root is completely extended'],
+            },
+            {
+                kind: 'flag', field: 'mission_05_connection',
+                label: "Second connection bonus: and the opposing team's mycelium and your plant root are both fully extended",
+                enabled: (r) => r.mission_05 === 2,
+            },
+        ],
     },
     6: {
         title: 'Leafcutter Frenzy',
@@ -83,8 +90,7 @@ const MISSIONS: Record<number, { title: string; controls: Control[] }> = {
             kind: 'ladder', field: 'mission_07',
             steps: [
                 'The mycelium is completely extended',
-                "Bonus: and a connection is formed between one team's extended mycelium and the opposing team's fully extended plant root",
-                'Second bonus: and a second connection is formed',
+                "Bonus: and your mycelium and the opposing team's plant root are both fully extended",
             ],
         }],
     },
@@ -350,7 +356,7 @@ const styles = StyleSheet.create({
     },
     rowText: {
         flex: 1,
-        fontFamily: 'InterSemiBold',
+        fontFamily: 'InterBold',
         fontSize: 25,
         lineHeight: 26,
         color: INK,
