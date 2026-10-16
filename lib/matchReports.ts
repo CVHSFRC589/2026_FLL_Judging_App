@@ -1,4 +1,3 @@
-// lib/matchReports.ts
 import { getSupabaseClient } from './supabase'
 import type { Database } from './database.types'
 
