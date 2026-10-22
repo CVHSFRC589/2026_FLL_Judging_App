@@ -12,20 +12,23 @@ import {
     TouchableWithoutFeedback,
     View,
 } from 'react-native';
+import { signUpWithUsername } from '../lib/usernameAuth';
 
 interface SignupProps {
     onBackToLogin: () => void;
 }
 
 export default function Signup({ onBackToLogin }: SignupProps) {
-    const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [message, setMessage] = useState('');
+    const [username, setUsername] = useState('');
+    const [submitting, setSubmitting] = useState(false);
 
-    const handleSignup = () => {
-        if (!name.trim() || !email.trim() || !password || !confirmPassword) {
+    const handleSignup = async () => {
+        if (submitting) return;
+        if (!username.trim() || !email.trim() || !password || !confirmPassword) {
             setMessage('Fill in all fields to create an account.');
             return;
         }
@@ -34,7 +37,15 @@ export default function Signup({ onBackToLogin }: SignupProps) {
             return;
         }
 
-        setMessage('Account creation is not connected yet.');
+        setSubmitting(true);
+        setMessage('');
+        try {
+            await signUpWithUsername({ name: username, username, email, password });
+        } catch (error) {
+            setMessage(error instanceof Error ? error.message : 'Unable to create the account. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     return (
@@ -49,15 +60,17 @@ export default function Signup({ onBackToLogin }: SignupProps) {
                         <Text style={styles.title}>Sign Up</Text>
                         <Text style={styles.subtitle}>Welcome to the FLL Scouting App!</Text>
 
-                        <Text style={styles.label}>Enter Name</Text>
+                        <Text style={styles.label}>Username</Text>
                         <TextInput
                             style={styles.input}
-                            placeholder="Enter Name"
+                            placeholder="Enter your name"
                             placeholderTextColor="#BDBDBD"
-                            value={name}
-                            onChangeText={setName}
-                            autoCapitalize="words"
+                            value={username}
+                            onChangeText={setUsername}
+                            autoCapitalize="none"
                             autoCorrect={false}
+                            maxLength={32}
+                            editable={!submitting}
                         />
 
                         <Text style={styles.label}>Email</Text>
@@ -96,8 +109,13 @@ export default function Signup({ onBackToLogin }: SignupProps) {
                         />
 
                         {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
-                        <Pressable accessibilityRole="button" style={styles.button} onPress={handleSignup}>
-                            <Text style={styles.buttonText}>Sign Up</Text>
+                        <Pressable
+                            accessibilityRole="button"
+                            style={[styles.button, submitting && styles.buttonDisabled]}
+                            onPress={handleSignup}
+                            disabled={submitting}
+                        >
+                            <Text style={styles.buttonText}>{submitting ? 'Creating Account...' : 'Sign Up'}</Text>
                         </Pressable>
                         <Pressable
                             accessibilityRole="button"
@@ -127,4 +145,5 @@ const styles = StyleSheet.create({
     backButton: { alignItems: 'center', padding: 10, marginTop: 4 },
     backButtonText: { color: '#0071BC', fontFamily: 'InterBold', fontSize: 14 },
     message: { color: '#B3261E', marginTop: 10, fontFamily: 'InterBold' },
+    buttonDisabled: { backgroundColor: '#00BCF0', borderColor: '#00BCF0' },
 });
