@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      innovation: {
+        Row: {
+          created_at: string
+          feedback_improvements: number
+          id: number
+          innovation_explanation: number
+          pride_enthusiasm: number
+          problem_definition: number
+          project_plan: number
+          research: number
+          scorer_id: string
+          sharing_solution: number
+          solution_impact: number
+          solution_model: number
+          team_involvement: number
+          team_number: number
+        }
+        Insert: {
+          created_at?: string
+          feedback_improvements: number
+          id?: number
+          innovation_explanation: number
+          pride_enthusiasm: number
+          problem_definition: number
+          project_plan: number
+          research: number
+          scorer_id: string
+          sharing_solution: number
+          solution_impact: number
+          solution_model: number
+          team_involvement: number
+          team_number: number
+        }
+        Update: {
+          created_at?: string
+          feedback_improvements?: number
+          id?: number
+          innovation_explanation?: number
+          pride_enthusiasm?: number
+          problem_definition?: number
+          project_plan?: number
+          research?: number
+          scorer_id?: string
+          sharing_solution?: number
+          solution_impact?: number
+          solution_model?: number
+          team_involvement?: number
+          team_number?: number
+        }
+        Relationships: []
+      }
       match_reports: {
         Row: {
           created_at: string
@@ -148,6 +199,57 @@ export type Database = {
           name?: string
           role?: Database["public"]["Enums"]["user_role"]
           username?: string
+        }
+        Relationships: []
+      }
+      robot: {
+        Row: {
+          attachments_purpose: number
+          building_coding_resources: number
+          code_sensor_use: number
+          created_at: string
+          id: number
+          mission_strategy: number
+          process_lessons_learned: number
+          robot_code_testing: number
+          robot_pride_enthusiasm: number
+          scorer_id: string
+          team_building_coding_skills: number
+          team_design_contributions: number
+          team_number: number
+          testing_improvements: number
+        }
+        Insert: {
+          attachments_purpose: number
+          building_coding_resources: number
+          code_sensor_use: number
+          created_at?: string
+          id?: number
+          mission_strategy: number
+          process_lessons_learned: number
+          robot_code_testing: number
+          robot_pride_enthusiasm: number
+          scorer_id: string
+          team_building_coding_skills: number
+          team_design_contributions: number
+          team_number: number
+          testing_improvements: number
+        }
+        Update: {
+          attachments_purpose?: number
+          building_coding_resources?: number
+          code_sensor_use?: number
+          created_at?: string
+          id?: number
+          mission_strategy?: number
+          process_lessons_learned?: number
+          robot_code_testing?: number
+          robot_pride_enthusiasm?: number
+          scorer_id?: string
+          team_building_coding_skills?: number
+          team_design_contributions?: number
+          team_number?: number
+          testing_improvements?: number
         }
         Relationships: []
       }

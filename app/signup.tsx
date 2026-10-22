@@ -101,10 +101,10 @@ export default function Signup({ onBackToLogin }: SignupProps) {
                         </Pressable>
                         <Pressable
                             accessibilityRole="button"
-                            style={styles.backButton}
+                            style={styles.button}
                             onPress={onBackToLogin}
                         >
-                            <Text style={styles.backButtonText}>Back to Login</Text>
+                            <Text style={styles.buttonText}>Back to Login</Text>
                         </Pressable>
                     </View>
                 </ScrollView>
