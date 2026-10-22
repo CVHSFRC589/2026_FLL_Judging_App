@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
 	ActivityIndicator,
@@ -372,14 +371,11 @@ export default function Judging({ onBack }: JudgingProps) {
 			setTeamError(null);
 
 			try {
-				const [storedTeam, result] = await Promise.all([
-					AsyncStorage.getItem('teamNumber'),
-					getSupabaseClient()
-						.from('teams')
-						.select('team_name, team_number')
-						.order('team_name')
-						.abortSignal(controller.signal),
-				]);
+				const result = await getSupabaseClient()
+					.from('teams')
+					.select('team_name, team_number')
+					.order('team_name')
+					.abortSignal(controller.signal);
 
 				if (result.error) {
 					throw result.error;
@@ -389,18 +385,7 @@ export default function Judging({ onBack }: JudgingProps) {
 					return;
 				}
 
-				const loadedTeams = result.data ?? [];
-				setTeams(loadedTeams);
-
-				if (storedTeam !== null) {
-					const parsedTeam = Number(JSON.parse(storedTeam));
-					const matchingTeam = loadedTeams.find((team) => team.team_number === parsedTeam);
-
-					if (matchingTeam) {
-						setTeamNumber(matchingTeam.team_number);
-						setSearch(String(matchingTeam.team_number));
-					}
-				}
+				setTeams(result.data ?? []);
 			} catch (loadError: unknown) {
 				if (controller.signal.aborted) {
 					return;
@@ -500,6 +485,8 @@ export default function Judging({ onBack }: JudgingProps) {
 			Alert.alert('Submitted', 'Judging scores were submitted.');
 			setInnovation({});
 			setRobot({});
+			setTeamNumber(null);
+			setSearch('');
 		} catch (error: unknown) {
 			console.error('Failed to submit judging scores:', error);
 
@@ -615,7 +602,6 @@ export default function Judging({ onBack }: JudgingProps) {
 										setTeamNumber(team.team_number);
 										setSearch(String(team.team_number));
 										setDropdownVisible(false);
-										await AsyncStorage.setItem('teamNumber', JSON.stringify(team.team_number));
 										Keyboard.dismiss();
 										}}
 										disabled={submitting}
@@ -820,7 +806,7 @@ const styles = StyleSheet.create({
 	},
 	submitButton: {
 		alignSelf: 'flex-start',
-		backgroundColor: BLUE,
+		backgroundColor: '#00BCF0',
 		borderRadius: 10,
 		paddingVertical: 12,
 		paddingHorizontal: 22,

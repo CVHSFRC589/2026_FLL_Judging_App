@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View, Image } from 'react-native';
 import { getSupabaseClient } from '../../../lib/supabase';
+import * as ScreenOrientation from 'expo-screen-orientation';
 
 interface PregameProps {
 	onBack: () => void;
@@ -18,11 +19,18 @@ export default function Pregame({ onBack, onContinue, initialTeam = null }: Preg
 	const [teams, setTeams] = useState<TeamRow[]>([]);
 	const [teamNumber, setTeamNumber] = useState<number | null>(initialTeam);
 	const [search, setSearch] = useState(initialTeam === null ? '' : String(initialTeam));
-	const [dropdownVisible, setDropdownVisible] = useState(false);
+	const [dropdownVisible, setDropdownVisible] = useState(initialTeam === null);
 	const [loadingTeams, setLoadingTeams] = useState(true);
 	const [teamError, setTeamError] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
+
+	useEffect(() => {
+		ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
+		return () => {
+			ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+		};
+	}, []);
 
 	useEffect(() => {
 		const controller = new AbortController();
@@ -90,7 +98,14 @@ export default function Pregame({ onBack, onContinue, initialTeam = null }: Preg
 	};
 
 	return (
-		<TouchableWithoutFeedback onPress={dismissSearch}>
+		<KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+			<ScrollView
+				style={styles.flex}
+				contentContainerStyle={styles.container}
+				keyboardShouldPersistTaps="handled"
+				keyboardDismissMode="on-drag"
+				nestedScrollEnabled
+			>
 			<View style={styles.container}>
 				<View style={styles.header}>
 					<Text style={styles.title}>Pregame</Text>
@@ -112,7 +127,6 @@ export default function Pregame({ onBack, onContinue, initialTeam = null }: Preg
 					maxLength={10}
 					editable={!saving}
 					onFocus={() => setDropdownVisible(true)}
-					onBlur={() => setDropdownVisible(false)}
 				/>
 				{loadingTeams && <ActivityIndicator style={styles.loading} color="#0071BC" />}
 				{teamError && <Text accessibilityRole="alert" style={styles.error}>{teamError}</Text>}
@@ -151,23 +165,66 @@ export default function Pregame({ onBack, onContinue, initialTeam = null }: Preg
 				>
 					<Text style={styles.buttonText}>{saving ? 'Saving...' : 'Continue'}</Text>
 				</Pressable>
-				<Pressable accessibilityRole="button" style={[styles.button, styles.secondaryButton, saving && styles.disabled]} onPress={onBack} disabled={saving}>
-					<Text style={styles.buttonText}>Back</Text>
-				</Pressable>
 			</View>
-		</TouchableWithoutFeedback>
+		</ScrollView>
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel="Go back"
+			hitSlop={12}
+			style={styles.backButton}
+			onPress={onBack}
+			disabled={saving}
+		>
+			<Image source={require('../../../assets/back_arrow.png')} style={styles.backImage} resizeMode="contain" />
+		</Pressable>
+	</KeyboardAvoidingView>
 	);
 }
 
 const styles = StyleSheet.create({
-	container: {
+	flex: {
 		flex: 1,
 		backgroundColor: '#F5F9FA',
-		padding: 25,
-		paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) + 16 : 60,
+	},
+	container: {
+		flexGrow: 1,
+		padding: 40,
+		paddingTop: 20,
+		paddingBottom: 160,
+	},
+	backButton: {
+		position: 'absolute',
+		top: 30,
+		left: 30,
+	},
+	backImage: {
+		width: 32,
+		height: 32,
 	},
 	header: {
 		marginBottom: 10,
+	},
+	dropdown: {
+		maxHeight: 210,
+		marginTop: 8,
+		borderWidth: 1,
+		borderColor: '#ccc',
+		borderRadius: 8,
+		backgroundColor: '#fff',
+	},
+	buttonRow: {
+		flexDirection: 'row',
+		gap: 10,
+	},
+	button: {
+		flex: 1,
+		alignItems: 'center',
+		justifyContent: 'center',
+		borderRadius: 10,
+		backgroundColor: '#0071BC',
+		borderWidth: 10,
+		borderColor: '#0071BC',
+		marginTop: 10,
 	},
 	title: {
 		fontFamily: 'Koulen',
@@ -202,14 +259,6 @@ const styles = StyleSheet.create({
 	loading: {
 		marginVertical: 16,
 	},
-	dropdown: {
-		maxHeight: 200,
-		marginTop: 8,
-		borderWidth: 1,
-		borderColor: '#ccc',
-		borderRadius: 8,
-		backgroundColor: '#fff',
-	},
 	option: {
 		padding: 10,
 		borderBottomWidth: 1,
@@ -233,16 +282,6 @@ const styles = StyleSheet.create({
 		padding: 15,
 		fontSize: 16,
 		color: '#BDBDBD',
-	},
-	button: {
-		alignItems: 'center',
-		justifyContent: 'center',
-		paddingHorizontal: '10%',
-		borderRadius: 10,
-		backgroundColor: '#0071BC',
-		borderWidth: 10,
-		borderColor: '#0071BC',
-		marginTop: 10,
 	},
 	buttonDisabled: {
 		backgroundColor: '#00BCF0',
