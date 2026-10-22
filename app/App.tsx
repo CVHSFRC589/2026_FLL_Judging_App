@@ -8,6 +8,7 @@ import MapScreen from './Home/Match/Map';
 import Mission from './Home/Match/Mission';
 import Pregame from './Home/Match/Pregame';
 import Signup from './signup';
+import Judging from './Home/Innovation/Judging';
 import { EMPTY_REPORT, MatchReport } from '../lib/matchReport';
 import { signInWithUsername, signOut } from '../lib/usernameAuth';
 import { supabase, supabaseConfigurationError } from '../lib/supabase';
@@ -17,7 +18,7 @@ export default function App() {
 	const [showLeaderboard, setShowLeaderboard] = useState(false);
 	const [showPregame, setShowPregame] = useState(false);
 	const [showMap, setShowMap] = useState(false);
-	const [showInnovation, setShowInnovation] = useState(false);
+	const [showJudging, setShowJudging] = useState(false);
 	const [teams, setTeams] = useState<LeaderboardTeam[]>([]);
 	const [matchTeam, setMatchTeam] = useState<number | null>(null);
 	const [selectedMission, setSelectedMission] = useState<string | null>(null);
@@ -170,16 +171,8 @@ export default function App() {
 		);
 	}
 
-	if (showInnovation) {
-		return (
-			<View style={styles.placeholderContainer}>
-				<Pressable accessibilityRole="button" onPress={() => setShowInnovation(false)}>
-					<Text style={styles.placeholderBack}>{"< Back"}</Text>
-				</Pressable>
-				<Text style={styles.placeholderTitle}>Innovation Judging</Text>
-				<Text>This screen is not available yet.</Text>
-			</View>
-		);
+	if (showJudging) {
+		return <Judging onBack={() => setShowJudging(false)} />;
 	}
 
 	if (session) {
@@ -187,7 +180,7 @@ export default function App() {
 			<Home
 				onBack={handleSignOut}
 				onOpenLeaderboard={() => setShowLeaderboard(true)}
-				onOpenInnovation={() => setShowInnovation(true)}
+				onOpenInnovation={() => setShowJudging(true)}
 				onOpenMatch={() => setShowPregame(true)}
 				teams={teams}
 			/>
@@ -242,9 +235,6 @@ export default function App() {
 						</Pressable>
 						<Pressable accessibilityRole="button" style={[styles.button, styles.primaryButton]} onPress={() => setShowSignup(true)} disabled={loggingIn}>
 							<Text style={styles.buttonText}>Sign Up</Text>
-						</Pressable>
-						<Pressable accessibilityRole="button" style={[styles.button, styles.temporaryButton]} onPress={() => setShowPregame(true)} disabled={loggingIn}>
-							<Text style={styles.buttonText}>Pregame (Temporary, No Login)</Text>
 						</Pressable>
 					</View>
 				</ScrollView>
