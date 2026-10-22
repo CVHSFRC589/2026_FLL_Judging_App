@@ -258,7 +258,6 @@ const styles = StyleSheet.create({
 	errorText: { textAlign: 'center', padding: 15, fontSize: 16, color: '#ff0000' },
 	button: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: '10%', borderRadius: 10, borderWidth: 10, marginTop: 10 },
 	primaryButton: { backgroundColor: '#0075bc', borderColor: '#0075bc' },
-	temporaryButton: { backgroundColor: '#606770', borderColor: '#606770' },
 	buttonDisabled: { backgroundColor: '#00BCF0', borderColor: '#00BCF0' },
 	buttonText: { fontSize: 16, color: 'white', fontFamily: 'InterBold', fontWeight: 'bold', marginRight: 5 },
 });
