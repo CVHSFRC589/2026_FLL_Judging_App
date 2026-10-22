@@ -141,7 +141,7 @@ export default function App() {
 				initialTeam={matchTeam}
 				onBack={() => setShowPregame(false)}
 				onContinue={(team: number) => {
-					if (team !== matchTeam) setReport(EMPTY_REPORT);
+					setReport(EMPTY_REPORT);
 					setMatchTeam(team);
 					setShowPregame(false);
 					setShowMap(true);

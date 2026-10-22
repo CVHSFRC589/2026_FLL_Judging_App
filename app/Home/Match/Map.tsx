@@ -250,8 +250,14 @@ const MapScreen: React.FC<MapProps> = ({ onBack, onSelectMission, report, teamNu
 				})}
 			</View>
 
-			<Pressable accessibilityRole="button" style={styles.backButton} onPress={onBack}>
-				<Text style={styles.backText}>{'<'}</Text>
+			<Pressable
+				accessibilityRole="button"
+				accessibilityLabel="Go back"
+				hitSlop={12}
+				style={styles.backButton}
+				onPress={onBack}
+			>
+				<Image source={require('../../../assets/back_arrow.png')} style={styles.backImage} resizeMode="contain" />
 			</Pressable>
 
 			<Pressable
@@ -348,6 +354,15 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		justifyContent: 'center',
 	},
+	backButton: {
+		position: 'absolute',
+		top: 30,
+		left: 30,
+	},
+	backImage: {
+		width: 32,
+		height: 32,
+	},
 	boxPressed: {
 		backgroundColor: '#DCE8F7',
 	},
@@ -356,13 +371,6 @@ const styles = StyleSheet.create({
 		fontWeight: '800',
 		textAlign: 'center',
 	},
-	backButton: {
-		position: 'absolute',
-		bottom: 10,
-		left: 10,
-		paddingHorizontal: 10,
-		borderRadius: 8,
-	},
 	backText: {
 		color: '#000',
 		fontSize: 40,
@@ -370,19 +378,18 @@ const styles = StyleSheet.create({
 	},
 	submitButton: {
 		position: 'absolute',
-		bottom: 10,
-		right: 10,
-		backgroundColor: BLUE,
+		bottom: 30,
+		right: 30,
+		backgroundColor: '#00BCF0',
 		borderRadius: 10,
-		paddingVertical: 8,
-		paddingHorizontal: 18,
+		padding: 18,
 	},
 	submitButtonDisabled: {
 		backgroundColor: '#00BCF0',
 	},
 	submitText: {
 		fontFamily: 'InterBold',
-		fontSize: 16,
+		fontSize: 20,
 		color: '#fff',
 		fontWeight: 'bold',
 	},
