@@ -10,25 +10,10 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
-      teams: {
-        Row: {
-          team_name: string
-          team_number: number
-        }
-        Insert: {
-          team_name: string
-          team_number: number
-        }
-        Update: {
-          team_name?: string
-          team_number?: number
-        }
-        Relationships: []
-      }
       match_reports: {
         Row: {
           created_at: string
@@ -39,6 +24,7 @@ export type Database = {
           mission_04_katydid_removed: boolean
           mission_04_leaves: number
           mission_05: number
+          mission_05_connection: boolean
           mission_06: number
           mission_07: number
           mission_08: boolean
@@ -58,7 +44,6 @@ export type Database = {
           mission_15_garden_skylight: boolean
           mission_15_nesting_canopy: boolean
           precision_tokens_remaining: number
-          round: number
           score: number
           scorer_id: string
           team_number: number
@@ -72,6 +57,7 @@ export type Database = {
           mission_04_katydid_removed?: boolean
           mission_04_leaves?: number
           mission_05?: number
+          mission_05_connection?: boolean
           mission_06?: number
           mission_07?: number
           mission_08?: boolean
@@ -91,7 +77,6 @@ export type Database = {
           mission_15_garden_skylight?: boolean
           mission_15_nesting_canopy?: boolean
           precision_tokens_remaining?: number
-          round: number
           score?: number
           scorer_id?: string
           team_number: number
@@ -105,6 +90,7 @@ export type Database = {
           mission_04_katydid_removed?: boolean
           mission_04_leaves?: number
           mission_05?: number
+          mission_05_connection?: boolean
           mission_06?: number
           mission_07?: number
           mission_08?: boolean
@@ -124,7 +110,6 @@ export type Database = {
           mission_15_garden_skylight?: boolean
           mission_15_nesting_canopy?: boolean
           precision_tokens_remaining?: number
-          round?: number
           score?: number
           scorer_id?: string
           team_number?: number
@@ -142,7 +127,7 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
-          email: string
+          email: string | null
           id: string
           name: string
           role: Database["public"]["Enums"]["user_role"]
@@ -150,7 +135,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          email: string
+          email?: string | null
           id: string
           name: string
           role?: Database["public"]["Enums"]["user_role"]
@@ -158,7 +143,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          email?: string
+          email?: string | null
           id?: string
           name?: string
           role?: Database["public"]["Enums"]["user_role"]
@@ -166,9 +151,37 @@ export type Database = {
         }
         Relationships: []
       }
+      teams: {
+        Row: {
+          created_at: string
+          team_name: string | null
+          team_number: number
+        }
+        Insert: {
+          created_at?: string
+          team_name?: string | null
+          team_number: number
+        }
+        Update: {
+          created_at?: string
+          team_name?: string | null
+          team_number?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      public_leaderboard: {
+        Row: {
+          average_match_score: number | null
+          highest_match_score: number | null
+          leaderboard_rank: number | null
+          match_count: number | null
+          team_name: string | null
+          team_number: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       compute_match_score: {
@@ -179,9 +192,11 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      email_for_username: { Args: { p_username: string }; Returns: string }
+      get_login_email: { Args: { p_username: string }; Returns: string }
     }
     Enums: {
-      user_role: "viewer" | "scorer"
+      user_role: "viewer" | "scorer" | "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -309,7 +324,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      user_role: ["viewer", "scorer"],
+      user_role: ["viewer", "scorer", "admin"],
     },
   },
 } as const
