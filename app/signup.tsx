@@ -25,10 +25,11 @@ export default function Signup({ onBackToLogin }: SignupProps) {
     const [message, setMessage] = useState('');
     const [username, setUsername] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [name, setName] = useState('');
 
     const handleSignup = async () => {
         if (submitting) return;
-        if (!username.trim() || !email.trim() || !password || !confirmPassword) {
+        if (!name.trim() || !username.trim() || !email.trim() || !password || !confirmPassword) {
             setMessage('Fill in all fields to create an account.');
             return;
         }
@@ -40,7 +41,7 @@ export default function Signup({ onBackToLogin }: SignupProps) {
         setSubmitting(true);
         setMessage('');
         try {
-            await signUpWithUsername({ name: username, username, email, password });
+            await signUpWithUsername({ name, username, email, password });
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Unable to create the account. Please try again.');
         } finally {
@@ -60,10 +61,23 @@ export default function Signup({ onBackToLogin }: SignupProps) {
                         <Text style={styles.title}>Sign Up</Text>
                         <Text style={styles.subtitle}>Welcome to the FLL Scouting App!</Text>
 
+                        <Text style={styles.label}>Full Name</Text>
+                        <TextInput
+                            style={styles.input}
+                            placeholder="Enter your full name"
+                            placeholderTextColor="#BDBDBD"
+                            value={name}
+                            onChangeText={setName}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            maxLength={32}
+                            editable={!submitting}
+                        />
+
                         <Text style={styles.label}>Username</Text>
                         <TextInput
                             style={styles.input}
-                            placeholder="Enter your name"
+                            placeholder="Enter your username"
                             placeholderTextColor="#BDBDBD"
                             value={username}
                             onChangeText={setUsername}
