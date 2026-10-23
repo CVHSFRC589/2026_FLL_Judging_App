@@ -3,7 +3,7 @@ import { Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
 import { useFonts } from 'expo-font';
 import type { Session } from '@supabase/supabase-js';
 import Home from './Home/Home';
-import Leaderboard, { type LeaderboardTeam } from './Home/Leaderboard';
+import Leaderboard from './Home/Leaderboard';
 import MapScreen from './Home/Match/Map';
 import Mission from './Home/Match/Mission';
 import Pregame from './Home/Match/Pregame';
@@ -19,7 +19,6 @@ export default function App() {
 	const [showPregame, setShowPregame] = useState(false);
 	const [showMap, setShowMap] = useState(false);
 	const [showJudging, setShowJudging] = useState(false);
-	const [teams, setTeams] = useState<LeaderboardTeam[]>([]);
 	const [matchTeam, setMatchTeam] = useState<number | null>(null);
 	const [selectedMission, setSelectedMission] = useState<string | null>(null);
 	const [report, setReport] = useState<MatchReport>(EMPTY_REPORT);
@@ -151,24 +150,7 @@ export default function App() {
 	}
 
 	if (showLeaderboard) {
-		return (
-			<Leaderboard
-				onBack={() => setShowLeaderboard(false)}
-				teams={teams}
-				onAddTeam={(team) => {
-					setTeams((currentTeams) => {
-						const existingTeam = currentTeams.findIndex(
-							(currentTeam) => currentTeam.teamNumber === team.teamNumber,
-						);
-						if (existingTeam === -1) return [...currentTeams, team];
-
-						return currentTeams.map((currentTeam, index) =>
-							index === existingTeam ? team : currentTeam,
-						);
-					});
-				}}
-			/>
-		);
+		return <Leaderboard onBack={() => setShowLeaderboard(false)} />;
 	}
 
 	if (showJudging) {
@@ -182,7 +164,6 @@ export default function App() {
 				onOpenLeaderboard={() => setShowLeaderboard(true)}
 				onOpenInnovation={() => setShowJudging(true)}
 				onOpenMatch={() => setShowPregame(true)}
-				teams={teams}
 			/>
 		);
 	}
