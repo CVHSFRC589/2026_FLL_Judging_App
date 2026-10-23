@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
+import { Image, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import type { Session } from '@supabase/supabase-js';
 import Home from './Home/Home';
@@ -219,6 +219,17 @@ export default function App() {
 						</Pressable>
 					</View>
 				</ScrollView>
+				<Pressable
+					accessibilityRole="link"
+					onPress={() =>
+						Linking.openURL(
+						'https://taratokikawa.github.io/Falkon_FLL_Judging_Privacy_Policy/'
+						)
+					}
+					style={styles.privacyLinkContainer}
+					>
+					<Text style={styles.privacyLink}>Privacy Policy</Text>
+					</Pressable>
 			</KeyboardAvoidingView>
 		</TouchableWithoutFeedback>
 	);
@@ -241,4 +252,13 @@ const styles = StyleSheet.create({
 	primaryButton: { backgroundColor: '#0075bc', borderColor: '#0075bc' },
 	buttonDisabled: { backgroundColor: '#00BCF0', borderColor: '#00BCF0' },
 	buttonText: { fontSize: 16, color: 'white', fontFamily: 'InterBold', fontWeight: 'bold', marginRight: 5 },
+	privacyLinkContainer: {
+		alignItems: 'center',
+		paddingVertical: 16,
+	},
+	privacyLink: {
+		color: '#0071BC',
+		fontSize: 13,
+		textDecorationLine: 'underline',
+	},
 });

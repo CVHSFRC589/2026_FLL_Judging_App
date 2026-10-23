@@ -8,7 +8,9 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.falkonrobotics.flljudging",
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +19,8 @@
         "backgroundImage": "./assets/logo.png",
         "monochromeImage": "./assets/logo.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.falkonrobotics.flljudging"
     },
     "web": {
       "favicon": "./assets/logo.png"
@@ -25,6 +28,12 @@
     "plugins": [
       "expo-font",
       "expo-router"
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "75074aae-c3c3-4b6e-907b-96b0274d079d"
+      }
+    }
   }
 }

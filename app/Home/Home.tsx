@@ -1,5 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Image,
+  Platform,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { getSupabaseClient } from '../../lib/supabase';
@@ -48,6 +57,56 @@ export default function Home({
 	const [entries, setEntries] = useState<PodiumEntry[]>([]);
 	const [leaderboardLoading, setLeaderboardLoading] = useState(true);
 	const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
+	const [deletingAccount, setDeletingAccount] = useState(false);
+
+	const deleteAccount = async () => {
+		if (deletingAccount) return;
+
+		setDeletingAccount(true);
+
+		try {
+			const supabase = getSupabaseClient();
+
+			const {
+			data: { user },
+			error: userError,
+			} = await supabase.auth.getUser();
+
+			if (userError) throw userError;
+
+			if (!user) {
+			throw new Error('You must be signed in to delete your profile.');
+			}
+
+			const { data, error } = await supabase.functions.invoke('delete-account');
+
+			if (error) throw error;
+
+			if (!data?.success) {
+			throw new Error(data?.error ?? 'Account deletion failed.');
+			}
+
+			const { error: signOutError } = await supabase.auth.signOut();
+
+			if (signOutError) throw signOutError;
+
+			Alert.alert(
+			'Profile Deleted',
+			'Your profile has been deleted successfully.',
+			);
+		} catch (error: unknown) {
+			console.error('Failed to delete profile:', error);
+
+			Alert.alert(
+			'Deletion Failed',
+			error instanceof Error
+				? error.message
+				: 'Unable to delete your profile. Please try again.',
+			);
+		} finally {
+			setDeletingAccount(false);
+		}
+		};
 
 	useEffect(() => {
 		ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
@@ -93,6 +152,26 @@ export default function Home({
 		void loadLeaderboard();
 		return () => controller.abort();
 	}, []);
+
+	const confirmDeleteAccount = () => {
+		Alert.alert(
+			'Delete Account',
+			'This will permanently delete your profile and cannot be undone. Continue?',
+			[
+			{
+				text: 'Cancel',
+				style: 'cancel',
+			},
+			{
+				text: 'Delete',
+				style: 'destructive',
+				onPress: () => {
+				void deleteAccount();
+				},
+			},
+			],
+		);
+		};
 
 	return (
 		<View style={styles.container}>
@@ -166,6 +245,21 @@ export default function Home({
 			{leaderboardError ? (
 				<Text accessibilityRole="alert" style={styles.errorText}>{leaderboardError}</Text>
 			) : null}
+			<Pressable
+				accessibilityRole="button"
+				accessibilityLabel="Delete account"
+				disabled={deletingAccount}
+				style={({ pressed }) => [
+					styles.deleteAccountButton,
+					pressed && styles.pressed,
+					deletingAccount && styles.deleteAccountDisabled,
+				]}
+				onPress={confirmDeleteAccount}
+				>
+				<Text style={styles.deleteAccountText}>
+					{deletingAccount ? 'DELETING PROFILE...' : 'Delete Account'}
+				</Text>
+				</Pressable>
 		</View>
 	);
 }
@@ -182,6 +276,24 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		justifyContent: 'space-between',
 	},
+	deleteAccountButton: {
+		marginTop: 'auto',
+		paddingVertical: 14,
+		paddingHorizontal: 16,
+		borderRadius: 10,
+		alignItems: 'center',
+		justifyContent: 'center',
+		},
+
+		deleteAccountText: {
+		color: '#B42318',
+		fontFamily: 'InterBold',
+		fontSize: 16,
+		},
+
+		deleteAccountDisabled: {
+		opacity: 0.6,
+		},
 	backIcon: {
 		width: 32,
 		height: 32,
