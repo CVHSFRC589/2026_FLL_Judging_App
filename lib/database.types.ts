@@ -30,6 +30,7 @@ export type Database = {
           solution_model: number
           team_involvement: number
           team_number: number
+          total_innovation_score: number | null
         }
         Insert: {
           created_at?: string
@@ -46,6 +47,7 @@ export type Database = {
           solution_model: number
           team_involvement: number
           team_number: number
+          total_innovation_score?: number | null
         }
         Update: {
           created_at?: string
@@ -62,6 +64,7 @@ export type Database = {
           solution_model?: number
           team_involvement?: number
           team_number?: number
+          total_innovation_score?: number | null
         }
         Relationships: []
       }
@@ -218,6 +221,7 @@ export type Database = {
           team_design_contributions: number
           team_number: number
           testing_improvements: number
+          total_robot_score: number | null
         }
         Insert: {
           attachments_purpose: number
@@ -234,6 +238,7 @@ export type Database = {
           team_design_contributions: number
           team_number: number
           testing_improvements: number
+          total_robot_score?: number | null
         }
         Update: {
           attachments_purpose?: number
@@ -250,6 +255,7 @@ export type Database = {
           team_design_contributions?: number
           team_number?: number
           testing_improvements?: number
+          total_robot_score?: number | null
         }
         Relationships: []
       }
@@ -273,6 +279,53 @@ export type Database = {
       }
     }
     Views: {
+      admin_leaderboard: {
+        Row: {
+          average_match_score: number | null
+          core_values_rank: number | null
+          core_values_score: number | null
+          highest_match_score: number | null
+          innovation_rank: number | null
+          innovation_score: number | null
+          match_count: number | null
+          overall_rank: number | null
+          overall_rank_sum: number | null
+          robot_design_rank: number | null
+          robot_design_score: number | null
+          robot_match_rank: number | null
+          team_name: string | null
+          team_number: number | null
+        }
+        Relationships: []
+      }
+      core_values: {
+        Row: {
+          attachments_purpose: number | null
+          building_coding_resources: number | null
+          code_sensor_use: number | null
+          feedback_improvements: number | null
+          innovation_explanation: number | null
+          mission_strategy: number | null
+          pride_enthusiasm: number | null
+          problem_definition: number | null
+          process_lessons_learned: number | null
+          project_plan: number | null
+          research: number | null
+          robot_code_testing: number | null
+          robot_pride_enthusiasm: number | null
+          sharing_solution: number | null
+          solution_impact: number | null
+          solution_model: number | null
+          team_building_coding_skills: number | null
+          team_design_contributions: number | null
+          team_involvement: number | null
+          team_number: number | null
+          testing_improvements: number | null
+          total_core_value_score: number | null
+          total_innovation_score: number | null
+        }
+        Relationships: []
+      }
       public_leaderboard: {
         Row: {
           average_match_score: number | null
@@ -281,6 +334,9 @@ export type Database = {
           match_count: number | null
           team_name: string | null
           team_number: number | null
+          total_core_value_score: number | null
+          total_innovation_score: number | null
+          total_robot_score: number | null
         }
         Relationships: []
       }
@@ -295,7 +351,6 @@ export type Database = {
         Returns: Database["public"]["Enums"]["user_role"]
       }
       email_for_username: { Args: { p_username: string }; Returns: string }
-      get_login_email: { Args: { p_username: string }; Returns: string }
     }
     Enums: {
       user_role: "viewer" | "scorer" | "admin"

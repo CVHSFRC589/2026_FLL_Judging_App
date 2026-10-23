@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { type LeaderboardTeam } from './Leaderboard';
-import { getSupabaseClient } from '../../lib/supabase';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import { getSupabaseClient } from '../../lib/supabase';
 
 const BLUE = '#0071BC';
 const GOLD = '#F2D36B';
@@ -16,58 +15,21 @@ const podium = [
 	{ place: 3, color: BRONZE, ring: '#8A4F26', height: 120 },
 ];
 
-const NAME_KEYS = ['team_name', 'name'];
-const NUMBER_KEYS = ['team_number', 'number'];
-const SCORE_KEYS = ['score', 'best_score', 'total_score', 'max_score', 'total', 'points'];
-const RANK_KEYS = ['rank', 'place', 'position'];
-
-interface LeaderboardEntry {
+interface PodiumEntry {
+	teamNumber: number;
 	name: string | null;
-	teamNumber: number | null;
-	score: number | null;
-	rank: number | null;
 }
 
-const pickString = (row: Record<string, unknown>, keys: string[]): string | null => {
-	for (const key of keys) {
-		const value = row[key];
-		if (typeof value === 'string' && value.trim() !== '') return value.trim();
-	}
-	return null;
+type PublicLeaderboardRow = {
+	team_number: number | string | null;
+	team_name: string | null;
+	leaderboard_rank: number | string | null;
 };
 
-const pickNumber = (row: Record<string, unknown>, keys: string[]): number | null => {
-	for (const key of keys) {
-		const value = row[key];
-		if (typeof value === 'number' && Number.isFinite(value)) return value;
-		if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) return Number(value);
-	}
-	return null;
-};
-
-const toTopThree = (rows: Record<string, unknown>[]): LeaderboardEntry[] => {
-	const entries = rows.map((row) => ({
-		name: pickString(row, NAME_KEYS),
-		teamNumber: pickNumber(row, NUMBER_KEYS),
-		score: pickNumber(row, SCORE_KEYS),
-		rank: pickNumber(row, RANK_KEYS),
-	}));
-
-	entries.sort((a, b) => {
-		if (a.rank !== null && b.rank !== null) return a.rank - b.rank;
-		if (a.score !== null && b.score !== null) return b.score - a.score;
-		return 0;
-	});
-
-	return entries.slice(0, 3);
-};
-
-const displayName = (entry: LeaderboardEntry | undefined, loading: boolean): string => {
+const displayName = (entry: PodiumEntry | undefined, loading: boolean): string => {
 	if (loading) return '...';
 	if (!entry) return '???';
-	if (entry.name) return entry.name;
-	if (entry.teamNumber !== null) return `Team ${entry.teamNumber}`;
-	return '???';
+	return entry.name ?? `Team ${entry.teamNumber}`;
 };
 
 export type HomeProps = {
@@ -75,7 +37,6 @@ export type HomeProps = {
 	onOpenLeaderboard: () => void;
 	onOpenInnovation: () => void;
 	onOpenMatch: () => void;
-	teams?: LeaderboardTeam[];
 };
 
 export default function Home({
@@ -83,9 +44,8 @@ export default function Home({
 	onOpenLeaderboard,
 	onOpenInnovation,
 	onOpenMatch,
-	teams = [],
 }: HomeProps) {
-	const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+	const [entries, setEntries] = useState<PodiumEntry[]>([]);
 	const [leaderboardLoading, setLeaderboardLoading] = useState(true);
 	const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
 
@@ -102,13 +62,23 @@ export default function Home({
 			try {
 				const { data, error } = await getSupabaseClient()
 					.from('public_leaderboard')
-					.select('*')
+					.select('team_number, team_name, leaderboard_rank')
+					.not('leaderboard_rank', 'is', null)
+					.order('leaderboard_rank', { ascending: true })
+					.limit(3)
 					.abortSignal(controller.signal);
 
 				if (error) throw error;
-				if (!controller.signal.aborted) {
-					setEntries(toTopThree((data ?? []) as unknown as Record<string, unknown>[]));
-				}
+				if (controller.signal.aborted) return;
+
+				const rows = (data ?? []) as unknown as PublicLeaderboardRow[];
+				setEntries(
+					rows.flatMap((row) => {
+						const teamNumber = Number(row.team_number);
+						if (row.team_number === null || !Number.isFinite(teamNumber)) return [];
+						return [{ teamNumber, name: row.team_name?.trim() || null }];
+					}),
+				);
 			} catch (loadError: unknown) {
 				if (controller.signal.aborted) return;
 
@@ -195,12 +165,6 @@ export default function Home({
 
 			{leaderboardError ? (
 				<Text accessibilityRole="alert" style={styles.errorText}>{leaderboardError}</Text>
-			) : null}
-
-			{teams.length > 0 ? (
-				<View style={styles.teamSummary}>
-					<Text style={styles.summaryText}>Teams tracked: {teams.length}</Text>
-				</View>
 			) : null}
 		</View>
 	);
