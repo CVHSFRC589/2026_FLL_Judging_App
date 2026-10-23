@@ -1,11 +1,33 @@
 import React, { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { MAX_SEEDS_M14, MatchReport, envBonusAllowed, normalizeReport } from '../../../lib/matchReport';
 
+const Mission_1 = require('../../../assets/Mission_1.png');
+const Mission_2 = require('../../../assets/Mission_2.png');
+const Mission_3 = require('../../../assets/Mission_3.png');
+const Mission_4 = require('../../../assets/Mission_4.png');
+const Mission_5 = require('../../../assets/Mission_5.png');
+const Mission_6 = require('../../../assets/Mission_6.png');
+const Mission_7 = require('../../../assets/Mission_7.png');
+const Mission_8 = require('../../../assets/Mission_8.png');
+const Mission_9 = require('../../../assets/Mission_9.png');
+const Mission_10 = require('../../../assets/Mission_10.png');
+const Mission_11 = require('../../../assets/Mission_11.png');
+const Mission_12 = require('../../../assets/Mission_12.png');
+const Mission_13 = require('../../../assets/Mission_13.png');
+const Mission_14 = require('../../../assets/Mission_14.png');
+const Mission_15 = require('../../../assets/Mission_15.png');
 const BLUE = '#0071BC';
 const INK = '#000';
+const MISSION_IMAGES: Record<number, number> = {
+    1: Mission_1,   2: Mission_2,   3: Mission_3,
+    4: Mission_4,   5: Mission_5,   6: Mission_6,
+    7: Mission_7,   8: Mission_8,   9: Mission_9,
+    10: Mission_10, 11: Mission_11, 12: Mission_12,
+    13: Mission_13, 14: Mission_14, 15: Mission_15,
+};
 
 type NumKey = { [K in keyof MatchReport]: MatchReport[K] extends number ? K : never }[keyof MatchReport];
 type BoolKey = { [K in keyof MatchReport]: MatchReport[K] extends boolean ? K : never }[keyof MatchReport];
@@ -272,15 +294,29 @@ const Mission: React.FC<MissionProps> = ({ missionId, report, onChange, onBack }
                     <Text style={styles.backText}>{'<'}</Text>
                 </Pressable>
 
-                <Text style={styles.title}>MATCH JUDGING</Text>
+{parseMissionIds(missionId).map((n, index) => (
+    <View key={n}>
+        <View style={styles.headerRow}>
+            {/* Left container: titles */}
+            <View style={styles.title}>
+                {index === 0 && <Text style={styles.title}>MATCH JUDGING</Text>}
+                <Text style={styles.subtitle}>Mission {n}: {MISSIONS[n].title}</Text>
+            </View>
 
-                {parseMissionIds(missionId).map((n) => (
-                    <View key={n}>
-                        <Text style={styles.subtitle}>Mission {n}: {MISSIONS[n].title}</Text>
-                        <View style={styles.divider} />
-                        {MISSIONS[n].controls.map((c, i) => renderControl(c, `${n}-${i}`))}
-                    </View>
-                ))}
+            {/* Right container: image */}
+            <View style={styles.missionImage}>
+                <Image
+                    source={MISSION_IMAGES[n]}
+                    style={styles.missionImage}
+                    resizeMode="cover"
+                />
+            </View>
+        </View>
+
+        <View style={styles.divider} />
+        {MISSIONS[n].controls.map((c, i) => renderControl(c, `${n}-${i}`))}
+    </View>
+))}
             </ScrollView>
         </View>
     );
@@ -361,6 +397,16 @@ const styles = StyleSheet.create({
         lineHeight: 26,
         color: INK,
     },
+    headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+},
+missionImage: {
+    width: 175,
+    height: 150,
+    borderRadius: 15,
+},
 });
 
 export default Mission;
