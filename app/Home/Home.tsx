@@ -3,6 +3,7 @@ import { Image, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'r
 import { Ionicons } from '@expo/vector-icons';
 import { type LeaderboardTeam } from './Leaderboard';
 import { getSupabaseClient } from '../../lib/supabase';
+import * as ScreenOrientation from 'expo-screen-orientation';
 
 const BLUE = '#0071BC';
 const GOLD = '#F2D36B';
@@ -87,6 +88,10 @@ export default function Home({
 	const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
 	const [leaderboardLoading, setLeaderboardLoading] = useState(true);
 	const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
+
+	useEffect(() => {
+		ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+	}, []);
 
 	useEffect(() => {
 		const controller = new AbortController();
