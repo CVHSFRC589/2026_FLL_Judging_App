@@ -273,6 +273,24 @@ export type Database = {
       }
     }
     Views: {
+      admin_leaderboard: {
+        Row: {
+          average_match_score: number | null
+          core_values_rank: number | null
+          core_values_score: number | null
+          highest_match_score: number | null
+          innovation_rank: number | null
+          innovation_score: number | null
+          overall_rank: number | null
+          overall_rank_sum: number | null
+          robot_design_rank: number | null
+          robot_design_score: number | null
+          robot_match_rank: number | null
+          team_name: string | null
+          team_number: number | null
+        }
+        Relationships: []
+      }
       public_leaderboard: {
         Row: {
           average_match_score: number | null

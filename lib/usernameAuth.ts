@@ -20,6 +20,9 @@ function friendlyError(message: string): string {
 	if (text.includes('already registered') || text.includes('already been registered') || text.includes('user_already_exists')) {
 		return 'An account with that email already exists.';
 	}
+	if (text.includes('database error saving new user')) {
+		return 'Supabase could not create the account profile. Apply supabase/migrations/20261022233000_fix_auth_profile_trigger.sql in the Supabase SQL Editor, then try again.';
+	}
 	return message;
 }
 
